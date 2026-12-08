@@ -1,6 +1,5 @@
-name = "zika-initial"
+name = "zika"
 compatibility_date = "2026-12-01"
 
 [assets]
 directory = "."
-binding = "ASSETS"
