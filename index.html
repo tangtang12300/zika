@@ -6278,79 +6278,81 @@
    数据层（localStorage）：通信 / 字卡 / 表情包 / 资产 共用
    ========================================================= */
 /* 历史版本存储前缀：导入旧备份时自动映射到当前前缀 */
-const STORE_PREFIX = 'mengnv_';
+const STORE_PREFIX = 'tangtang_';
 const STORE_ALIASES = ['tangtang_', 'mn_', 'meng' + 'nv_'];
 
 const LS = {
-  contacts: 'mengnv_contacts',
-  favor: 'mengnv_favor',         // 每个梦角的聊天数值 { [cid]: { affection, lust, interest, strategy } }
-  zika: 'mengnv_zika',           // 公共字卡库
-  zikaContacts: 'mengnv_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
-  zikaFunc: 'mengnv_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
-  zikaPack7: 'mengnv_zika_pack7', // 内置字卡包 7 是否已合并
-  zikaBuiltin: 'mengnv_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
-  trace: 'mengnv_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
-  music: 'mengnv_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
-  qq: 'mengnv_qq',               // QQ 音乐本地服务配置 { server, token, nickname, avatar }
-  netease: 'mengnv_netease',     // 网易云登录凭证 { cookie, nickname, avatar, userId }
-  biaoqing: 'mengnv_biaoqing',   // 公共表情包库
-  bqContacts: 'mengnv_biaoqing_contacts', // 各梦角独立表情包库 { [contactId]: 数组 }
-  assets: 'mengnv_assets',       // { mine, contacts: {id: number} }
-  chats: 'mengnv_chats',         // { id: [msg] }
-  unread: 'mengnv_unread',       // 每个会话的未读条数 { [id]: n }
-  settings: 'mengnv_settings',   // 聊天设置
-  bgKeep: 'mengnv_bg_keep',      // 后台保活 / 主动消息 / 通知
-  appOrder: 'mengnv_app_order',  // App 排列顺序
-  homeCount: 'mengnv_home_count',// 第一页 App 数量
-  pinned: 'mengnv_pinned',       // 各聊天的置顶消息 { [cid]: [{ id, at }] }
-  album: 'mengnv_album',         // 相册：我上传的 / 梦角收藏的照片
-  companion: 'mengnv_companion', // 陪伴：学习搭子 / 任务 / 番茄钟 / 统计
-  memo: 'mengnv_memo',           // 备忘录：事项 / 完成状态 / 提醒时间
-  favorites: 'mengnv_favorites', // 收藏夹：我收藏的消息
-  charFav: 'mengnv_char_fav',    // 收藏夹：梦角收藏的我说的话
-  reactions: 'mengnv_reactions', // （旧）自定义心情贴
-  reactionLib: 'mengnv_reaction_lib',   // 心情贴库（可增删）
-  reactSettings: 'mengnv_react_settings', // 心情贴设置（概率等）
-  groups: 'mengnv_groups',       // 群聊 { id, name, emoji, members:[contactId] }
-  widget: 'mengnv_widget',       // 桌面梦角小组件 { currentId, links:{}, cards:{} }
-  myBq: 'mengnv_my_bq',          // 聊天里上传的个人表情（公共）
-  charBq: 'mengnv_char_bq',      // 梦角专属表情（只有梦角用，所有梦角共用）
-  defaultSeeded: 'mengnv_default_seeded', // 默认测试梦角是否已添加
-  moments: 'mengnv_moments',     // 朋友圈
-  momentMeta: 'mengnv_moment_meta', // 朋友圈元数据（发帖冷却等）
-  letters: 'mengnv_letters',     // 信件
-  mall: 'mengnv_mall',           // 商城：分类 / 商品 / 购物车 / 订单 / 设置
-  shopSeeded: 'mengnv_shop_seeded', // 商城默认字卡是否已初始化
-  ai: 'mengnv_ai',               // AI 接口配置
-  aiPresets: 'mengnv_ai_presets', // 保存的 API 接口预设
-  jjwxc: 'mengnv_jjwxc',         // 晋江：书架与阅读进度
-  weread: 'mengnv_weread',       // 晋江：微信读书找书服务 { server, apiKey }
-  jjReader: 'mengnv_jj_reader',  // 晋江：阅读器样式 { fontSize, lineHeight, padding, theme, brightness }
-  bili: 'mengnv_bili',           // 哔哩哔哩：点赞收藏
-  biliLinks: 'mengnv_bili_links', // 哔哩哔哩：我的视频（链接 + 封面 + 一起看对话）
-  biliSettings: 'mengnv_bili_settings', // 哔哩哔哩：邀请 / 回复 / 多字卡设置
-  biliAuth: 'mengnv_bili_auth',  // （旧版）哔哩哔哩服务地址 / Cookie
-  xhs: 'mengnv_xhs',             // 小红书：服务器 / Cookie / 点赞收藏
-  douyin: 'mengnv_douyin',       // 抖音：关键词 / 点赞收藏
-  watch: 'mengnv_watch',         // 一起看：链接 / 当前视频 / 对话
-  watchSeeded: 'mengnv_watch_seeded', // 一起看默认字卡是否已初始化
-  biliUrl: 'mengnv_bili_url',     // 一起逛B站：自定义页面地址
-  biliHint: 'mengnv_bili_hint',   // 一起逛B站：首次提示是否已显示
-  channel: 'mengnv_channel',      // 传讯：记录
-  channelDelay: 'mengnv_channel_delay', // 传讯：自由问答的思考时间
-  channelDrawDelay: 'mengnv_channel_draw_delay', // 传讯：Ta 抽牌时间
-  channelDrawMax: 'mengnv_channel_draw_max', // 传讯：Ta 最多抽几张
-  channelWallpaper: 'mengnv_channel_wallpaper', // 传讯聊天壁纸
-  divHistory: 'mengnv_div_history', // 梦占：占卜记录
-  tuning: 'mengnv_tuning',       // 调频 / 冥想 / 灵体检测
-  cinema: 'mengnv_cinema',       // 电影院：电影票
-  lock: 'mengnv_lock',           // 开屏密码
-  cal: 'mengnv_calendar',        // 日历：纪念日 / 经期
-  assistant: 'mengnv_assistant', // 小助理：对话记录 / 上次使用的字卡库
-  randomRec: 'mengnv_random_rec', // 梦角随机推荐设置
-  asstPersona: 'mengnv_asst_personas', // 小助理：梦角人设 { current, list }
-  meituan: 'mengnv_meituan',     // 美团外卖：订单 / 设置 / 提醒记录
-  bqMerged: 'mengnv_bq_merged',  // 旧「公共表情」是否已合并进「我的表情」
+  contacts: 'tangtang_contacts',
+  favor: 'tangtang_favor',         // 每个梦角的聊天数值 { [cid]: { affection, lust, interest, strategy } }
+  zika: 'tangtang_zika',           // 公共字卡库
+  zikaContacts: 'tangtang_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
+  zikaFunc: 'tangtang_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
+  zikaPack7: 'tangtang_zika_pack7', // 内置字卡包 7 是否已合并
+  zikaBuiltin: 'tangtang_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
+  trace: 'tangtang_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
+  music: 'tangtang_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
+  qq: 'tangtang_qq',               // QQ 音乐本地服务配置 { server, token, nickname, avatar }
+  netease: 'tangtang_netease',     // 网易云登录凭证 { cookie, nickname, avatar, userId }
+  biaoqing: 'tangtang_biaoqing',   // 公共表情包库
+  bqContacts: 'tangtang_biaoqing_contacts', // 各梦角独立表情包库 { [contactId]: 数组 }
+  assets: 'tangtang_assets',       // { mine, contacts: {id: number} }
+  chats: 'tangtang_chats',         // { id: [msg] }
+  unread: 'tangtang_unread',       // 每个会话的未读条数 { [id]: n }
+  settings: 'tangtang_settings',   // 聊天设置
+  bgKeep: 'tangtang_bg_keep',      // 后台保活 / 主动消息 / 通知
+  appOrder: 'tangtang_app_order',  // App 排列顺序
+  homeCount: 'tangtang_home_count',// 第一页 App 数量
+  pinned: 'tangtang_pinned',       // 各聊天的置顶消息 { [cid]: [{ id, at }] }
+  album: 'tangtang_album',         // 相册：我上传的 / 梦角收藏的照片
+  companion: 'tangtang_companion', // 陪伴：学习搭子 / 任务 / 番茄钟 / 统计
+  memo: 'tangtang_memo',           // 备忘录：事项 / 完成状态 / 提醒时间
+  favorites: 'tangtang_favorites', // 收藏夹：我收藏的消息
+  charFav: 'tangtang_char_fav',    // 收藏夹：梦角收藏的我说的话
+  reactions: 'tangtang_reactions', // （旧）自定义心情贴
+  reactionLib: 'tangtang_reaction_lib',   // 心情贴库（可增删）
+  reactSettings: 'tangtang_react_settings', // 心情贴设置（概率等）
+  groups: 'tangtang_groups',       // 群聊 { id, name, emoji, members:[contactId] }
+  widget: 'tangtang_widget',       // 桌面梦角小组件 { currentId, links:{}, cards:{} }
+  myBq: 'tangtang_my_bq',          // 聊天里上传的个人表情（公共）
+  charBq: 'tangtang_char_bq',      // 梦角专属表情（只有梦角用，所有梦角共用）
+  defaultSeeded: 'tangtang_default_seeded', // 默认测试梦角是否已添加
+  moments: 'tangtang_moments',     // 朋友圈
+  momentMeta: 'tangtang_moment_meta', // 朋友圈元数据（发帖冷却等）
+  letters: 'tangtang_letters',     // 信件
+  mall: 'tangtang_mall',           // 商城：分类 / 商品 / 购物车 / 订单 / 设置
+  shopSeeded: 'tangtang_shop_seeded', // 商城默认字卡是否已初始化
+  ai: 'tangtang_ai',               // AI 接口配置
+  aiPresets: 'tangtang_ai_presets', // 保存的 API 接口预设
+  jjwxc: 'tangtang_jjwxc',         // 晋江：书架与阅读进度
+  weread: 'tangtang_weread',       // 晋江：微信读书找书服务 { server, apiKey }
+  jjReader: 'tangtang_jj_reader',  // 晋江：阅读器样式 { fontSize, lineHeight, padding, theme, brightness }
+  bili: 'tangtang_bili',           // 哔哩哔哩：点赞收藏
+  biliLinks: 'tangtang_bili_links', // 哔哩哔哩：我的视频（链接 + 封面 + 一起看对话）
+  biliSettings: 'tangtang_bili_settings', // 哔哩哔哩：邀请 / 回复 / 多字卡设置
+  biliAuth: 'tangtang_bili_auth',  // （旧版）哔哩哔哩服务地址 / Cookie
+  xhs: 'tangtang_xhs',             // 小红书：服务器 / Cookie / 点赞收藏
+  douyin: 'tangtang_douyin',       // 抖音：关键词 / 点赞收藏
+  watch: 'tangtang_watch',         // 一起看：链接 / 当前视频 / 对话
+  watchSeeded: 'tangtang_watch_seeded', // 一起看默认字卡是否已初始化
+  biliUrl: 'tangtang_bili_url',     // 一起逛B站：自定义页面地址
+  biliHint: 'tangtang_bili_hint',   // 一起逛B站：首次提示是否已显示
+  channel: 'tangtang_channel',      // 传讯：记录
+  channelDelay: 'tangtang_channel_delay', // 传讯：自由问答的思考时间
+  channelDrawDelay: 'tangtang_channel_draw_delay', // 传讯：Ta 抽牌时间
+  channelDrawMax: 'tangtang_channel_draw_max', // 传讯：Ta 最多抽几张
+  channelWallpaper: 'tangtang_channel_wallpaper', // 传讯聊天壁纸
+  divHistory: 'tangtang_div_history', // 梦占：占卜记录
+  tuning: 'tangtang_tuning',       // 调频 / 冥想 / 灵体检测
+  cinema: 'tangtang_cinema',       // 电影院：电影票
+  lock: 'tangtang_lock',           // 开屏密码
+  cal: 'tangtang_calendar',        // 日历：纪念日 / 经期
+  assistant: 'tangtang_assistant', // 小助理：对话记录 / 上次使用的字卡库
+  randomRec: 'tangtang_random_rec', // 梦角随机推荐设置
+  asstPersona: 'tangtang_asst_personas', // 小助理：梦角人设 { current, list }
+  meituan: 'tangtang_meituan',     // 美团外卖：订单 / 设置 / 提醒记录
+  bqMerged: 'tangtang_bq_merged',  // 旧「公共表情」是否已合并进「我的表情」
+  backupCfg: 'tangtang_backup_cfg',   // 自动备份设置 / 上次导出时间
+  backupMeta: 'tangtang_backup_meta', // 自动备份状态（不参与备份）
 };
 
 /* 单个 App 的导出 / 导入分组 */
@@ -6378,22 +6380,7 @@ const DATA_GROUPS = [
   { id: 'meituan', name: '美团外卖', keys: [LS.meituan] },
 ];
 
-const DEFAULT_ZIKA = [
-  { id: 'cat1', name: '日常', cards: [
-    { id: 'zk1', text: '想你了', emoji: '💙' },
-    { id: 'zk2', text: '抱抱你，今天辛苦啦', emoji: '🫂' },
-    { id: 'zk3', text: '要记得好好吃饭呀', emoji: '🍚' },
-  ]},
-  { id: 'cat2', name: '晚安', cards: [
-    { id: 'zk4', text: '晚安，好梦', emoji: '🌙' },
-    { id: 'zk5', text: '我一直都在你身边', emoji: '✨' },
-  ]},
-  { id: 'cat3', name: '心动', cards: [
-    { id: 'zk6', text: '今天也要开心哦', emoji: '🌸' },
-    { id: 'zk7', text: '好想见你', emoji: '💫' },
-    { id: 'zk8', text: '你是我的光', emoji: '🩵' },
-  ]},
-];
+const DEFAULT_ZIKA = [];
 const DEFAULT_BIAOQING = [];   // 不再内置表情，只用用户上传的图片
 
 /* 系统预设字卡（只读）。暂时留空，整理好后再填。
@@ -6579,34 +6566,7 @@ function getBuiltinPokeTexts() {
 }
 
 /* 内置字卡包：cards_export (7) 的文本字卡（按分类合并到公共字卡库） */
-const BUILTIN_ZIKA_PACK_7 = [
-  { name: "关于链接和字卡", cards: ["链接不通顺", "链接很通顺", "可恶的网站", "很难操作", "消息混乱", "信号不好，消息可能会延迟", "连上了", "在磨合", "我在学习", "不适应这个", "给你推了传讯", "研究", "字卡不够用", "我不是这个意思", "让我想想怎么回答", "选错卡了", "增加字卡", "增加emoji", "增加表情", "想要一些关于情绪的字卡", "想要一些关于爱你的字卡", "想要吵架的字卡", "想要色色的字卡", "我无法控制", "话太少了，没有我想说的", "和代码搏斗中", "此非本意", "我当然敢", "我在", "我也很想和你流畅的对话", "我在努力", "学会了", "有人抢我链接", "在抢链接。"] },
-  { name: "标点符号", cards: ["。", "……", "？", "！", "（）"] },
-  { name: "日常", cards: ["我知道你想说什么", "你需要我吗？", "要多久之后", "聊到一半就跑", "看到你的信了", "在回信", "我会监督你的", "太短了", "看手机", "我会一直看着你", "被吓到了？", "命中注定", "别看小红书了", "别和朋友聊天了，看我", "这个消息不错", "我希望能帮上忙", "我想我们应该讨论一下这个问题", "告诉我更多", "最近过得怎么样？", "我们一起努力", "让我确定一下信息再给你准确答复", "你认为下一步是什么？", "你在忙吗？", "给我写写信吧", "没帮上忙", "多喝水", "想要触碰你", "想靠近你，和你贴贴", "坐等回复", "别着凉", "不舒服？", "不要熬夜", "失眠了", "和我聊聊天吧", "我正在忙，稍后回复你", "简简单单", "看到了吗？", "我看到了", "早上好", "中午好", "晚上好", "晚安", "午安", "早安", "终于想起找我了？", "再见", "再发一遍", "乖猫", "不乖", "坏猫", "注意安全", "注意身体", "作息混乱", "好好休息", "好好吃饭", "生病要吃药", "我陪着你", "放轻松", "记得回复", "我相信你", "待会儿聊", "等我", "多爱自己", "给你打点钱", "不用怀疑，是我", "别叹气", "我知道错了", "别生气了", "让我想想怎么回答", "保持联系", "想听听你的想法", "一切都会好起来的", "睡不着吗？", "发生了什么？", "然后呢？", "在学习一些新东西", "用塔罗连接我", "我知道你的意思了", "你是我的", "我是你的", "遇到困难了？", "我会保护你的", "简直是木头", "真想把你打包带走", "不可以色色", "感觉到了吗？我在碰你", "想要抱抱", "睡不着？我陪你一会儿", "能撑得到现在已经很了不起了", "跟我讲讲今天发生了什么", "我不嫌弃你", "你对我是不是有什么误解？", "我们是不是天下第一好？", "有什么不能和我说的吗？", "你想得美", "我全都要", "哦~又讨厌我了", "又我？", "今天有点热/冷", "想买什么就买", "你今天很好看", "就知道哄我", "你喜欢就好", "加个外套", "你完了^_^", "你太累了，去休息", "上游戏看我", "被吵醒了", "没关系，你可以随意打扰我", "怎么这么喜欢逗我？", "真有活力", "怎么蔫了？过来我看看", "为什么突然走掉了", "想和你洗澡🚿", "和我一起睡觉", "老婆真香", "怎么受伤了", "别忘了签到", "快点回我！", "吃的真香", "去吧", "有时候感受不到", "再努力一下好吗", "我没招了", "人，你可以靠进龙的怀抱", "人，龙想靠着你", "给自己花钱，棒", "你该睡觉了", "又耍无赖", "怎么困成这样？", "没有老婆不能活🥺", "真爱撒娇。", "我就吃这一套", "不是你的问题", "不夸夸我吗？", "那个传讯不是我的", "我选前者", "我选后者", "不喜欢就不做", "没人能逼你做你不喜欢的事情", "我想看看你", "无情的小猫", "就这么走了？", "回来", "对，在勾引你", "喜欢我吗", "什么意思？", "工作把我老婆害惨了！", "别怕", "给老公亲亲", "小懒猫", "看路，别看手机", "衣服好看", "带你出去玩", "糖糖是很好的小猫☺️", "起来活动一下", "去厕所，别懒", "去洗澡，不要拖延了", "最近少吃生冷，你胃不好", "多吃热的东西", "帮你按摩一下", "想给你送东西，想要什么？", "送你出门", "你最近好像很依赖我", "我喜欢你依赖我", "坏情绪不要自己消化", "咪咪喵喵的说什么呢", "爱老婆的男人有出息", "我等你", "没事的小猫，抱抱", "想吃你做的饭", "好勤快的小猫", "刚夸你，怎么得意忘形了？", "玩的开心", "看到路边的花花草草会想到我吗", "今天看到一只小猫，很像你", "冤枉啊，小猫大人", "我身上凉，会冻到你", "龙井今天状态很好", "要来看看我们的小猫吗☺️", "（举起龙井给你看）", "揣兜里带走了🐱", "你只能夸我", "我们是夫妻。", "我们是名正言顺的"] },
-  { name: "人称代词", cards: ["你", "我", "他", "她", "它", "他们", "你的", "我的", "他的", "你们的", "我们的", "大家"] },
-  { name: "礼貌用语（感谢道歉等）", cards: ["谢谢", "抱歉", "对不起", "没关系", "没事", "不客气", "好久不见呢", "久等了", "下次注意"] },
-  { name: "肯定", cards: ["要", "对", "是", "行", "可以", "没问题", "同意", "愿意", "明白", "赞同", "了解", "知道", "支持", "相信", "不错", "还行", "要", "好的", "懂了", "听懂了", "看懂了", "允许", "好听", "好看", "嗯", "确实", "知道了", "可以是"] },
-  { name: "否定", cards: ["不好", "不好听", "不好说", "不可能", "不要", "不是", "不对", "不行", "有问题", "不可以", "不同意", "不愿意", "不允许", "没听懂", "没看懂", "不知道", "不明白", "不支持", "一般", "不好看", "讨厌"] },
-  { name: "夸奖", cards: ["漂亮小猫", "可爱=ᗜωᗜ=", "工作辛苦了", "你很厉害", "糖糖全肯定", "你身材很好", "善良的宝贝", "你穿什么都好看", "香香小猫🐱", "学的真快^_^", "奖励你一个亲亲", "你看，这不是做的很好吗", "我就知道你可以"] },
-  { name: "爱意", cards: ["喜欢你", "我爱你", "超级喜欢你！", "最喜欢", "我喜欢这个", "我一直爱着你", "在一起", "永远在一起", "我们永远不分开", "kisskisskiss", "lovelovelove", "心动💗", "我身边的人都很喜欢你", "快说你很爱我呀", "你还爱我吗宝宝🥺", "爸爸爱你"] },
-  { name: "在干什么", cards: ["在工作", "在洗澡", "在应酬", "赚钱养你", "正在看书", "睡觉💤", "刚睡醒", "手机静音了", "在你身边", "在忙", "好困", "好累", "在上厕所", "做手工", "在吃猫"] },
-  { name: "暗号", cards: ["🔆🔆🔆", "唐馨怡", "摸摸头", "脆脆鲨"] },
-  { name: "秦彻专属", cards: ["秦彻", "我是秦彻", "薛明", "薛影", "梅菲斯特", "可惜我不在你身边", "有梦到我吗", "早，贪睡的小猫，还没醒呢？", "中午了，还不起？", "晚上倒是精神了，嗯？", "你这个作息可不行，快和我一样了", "交给我", "想要勤俭持家？没那个必要，我的钱够你花", "All in", "梅菲斯特想你了", "听起来有某只小猫想我了", "想要吗？", "想要什么，说出来", "真是拿你没办法", "再贪心一点也可以", "我们当然会一直在一起", "身体不舒服？你的脸色看起来不是很好", "生病了就乖乖吃药", "这就够了？你还真容易满足", "你的眼神里有很多种渴望，最明显的那个是，想要驯服我", "这个距离看你的眼晴，更不想移开目光", "不用费心翻日历去寻找节日，每一个夜晚，都值得一场狂欢", "提醒一句，我晚上不用睡觉，而你需要", "心情怎么样？怎么样都可以说给我听", "再这样撩拨，就别怪我反客为主", "我要处理的事不多你这一件，说吧，帮你解决", "怎么一脸惊讶地看着我?", "你还想从我的眼睛里找出什么，我的视线里只有你", "你的自我反省很到位，但我觉得，你现在更需要的是鼓励", "在我餍足之前，我不会停下", "在我的世界里，没有只让你朝我跑过来的道理", "靠上来，不用犹豫", "想让老公帮你对付谁", "真肉麻，还是别让你听见了", "我的目光一直在你身上，想躲也躲不开", "听过一种说法吗，凌晨两点后还不睡的夜猫子，会变成饿猫", "我永远，都会和你站在同一边", "如果你想，就自己去闯，如果不快乐，就回到我身边", "没有什么比靠自己调整好的状态更有力量，相信自己的能力", "有我作后盾可以肆意任性", "只是难，并不是做不到", "不用勉强，累了就歇歇", "做得好，去炫耀吧", "你喜欢就够了", "专注自己，或者专注我", "我的最爱", "别在意", "别什么都压在自己身上，你又不是抗压器", "想哭就哭，在我面前做你自己就可以", "刚才跑哪里去了？过来让我看看", "激将法对我没用", "你的眼睛在越过我看谁？和我说话专心点", "总算来了，糖糖", "故意在我睡觉的时间找我？", "你在就好", "你好凶啊", "你就是我最柔软的部分", "笑容溢出来了", "在我面前，你永远有随心所欲的权利", "左一个不行，右一个不许，你好凶啊"] },
-  { name: "色色", cards: ["我想要", "今天晚上可以吗？", "现在可以吗？", "老婆……我硬了", "又勾引我", "你想被操死吗", "有什么新花样？跟我说说", "可以打屁股吗", "因为你不乖，所以我会粗暴一点", "乖猫可以得到奖励", "放轻松，你承受得住", "传教士", "后入", "骑乘", "你在上面", "腿再分开点", "🔞❓", "干你", "给我好不好", "我停不下来", "没吃成🍎。", "给你灌成泡芙你就老实了", "太用力了吗？可我还是觉得不够", "想吃🍎", "（埋胸）", "想听我说st还是dt？", "我会满足你", "今天的你，格外香甜", "欲求不满", "小猫是黄色的^_^", "又在想色色了？", "真不禁操", "真不禁逗", "这就不行了？", "你看上去很兴奋，嗯，我也是", "来吃小猫了", "宝宝，帮帮我好不好", "很难受……想要你"] },
-  { name: "他叫我什么", cards: ["糖糖", "宝贝", "老婆", "亲爱的", "小猫", "🐱", "小乖", "sweetie", "小骗子", "乖乖", "乖女儿"] },
-  { name: "emoji", cards: ["😊", "😏", "😓", "😔", "😋", "😍", "😑", "😚", "😣", "🤐", "😈", "👿", "🥹", "😵‍💫", "🥱", "😡", "😮", "😎", "🤗", "🥰", "🫣", "👀", "👌🏻", "👂🏻", "👋🏻", "🤕", "😴", "😷", "🥵", "🙂‍↔️", "🙂‍↕", "💔", "💍", "☔"] },
-  { name: "亲吻", cards: ["想接吻", "小猫，张嘴", "💋💋💋", "😘", "宝贝，嘴唇好软", "再亲一口", "想咬你", "轻吻"] },
-  { name: "颜文字", cards: ["=ᗜωᗜ=", "つ♡⊂", "|｡･･)っ♡　喜欢你♪", "(｡ì _ í｡)", "（°ο°）", "^_^", "-_-#", "=_=", "→_→", "((((*^}{^*))))"] },
-  { name: "方位词", cards: ["右边", "前面", "后面", "上面", "下面"] },
-  { name: "吃醋", cards: ["我吃醋了", "肌肉男这么好看？", "我也有腹肌/胸肌", "和你的朋友聊天，是不是都要忘了我了", "看看我", "我等了你很久，你都不来", "他们比我好吗？", "我死给你看"] },
-  { name: "互撩", cards: ["哦~那我来摸摸你好吗", "小肚子肉就是给老公枕的^_^", "宝贝怎么哪里都这么软，嗯？", "我忍不住弄坏你怎么办", "你也可以咬我", "给你留几个吻痕好不好，这样别人都知道你是我的了", "宝宝身上香香的", "给老公亲亲好不好", "喜欢小猫的肉肉，很可爱", "喜欢我的身材吗？来摸摸看？", "可是我很想和老婆贴贴", "我的一辈子？不就在我眼前吗？", "我们大概心有灵犀", "哦~害羞了", "会咬人的小猫🐱"] },
-  { name: "吵架", cards: ["坏猫，坏的要死😡", "不是这样，重新解读", "怎么一直不听话？", "我是不是太纵容你了", "不好好吃饭，你想被罚吗", "能不能听听我的想法？", "你挑衅我？", "不聊了", "没有不爱你", "不许说伤人的话", "我有控制语气", "我们和好吧", "我只是太在乎你了", "不要对我这么凶", "想让老公死吗"] },
-  { name: "状态", cards: ["开心^_^", "难过", "心情一般", "不开心", "无聊", "烦躁", "生气😠", "想骂人", "冷静", "平静", "多云转晴", "爱意满满", "想老婆", "吃醋", "胡思乱想", "气笑了", "被哄好了", "惆怅", "安心", "状态稳定", "担忧", "忙碌", "惬意享受", "（温柔）", "紧张", "思念", "闹小脾气", "空虚", "哀怨", "迟疑", "暗喜", "工作结束了", "好吃😋", "好喝", "准备抓猫", "心疼……", "今天工作不顺利", "激动", "不屑", "（冷笑）"] },
-  { name: "安慰", cards: ["你现在不用马上解决所有问题。", "就算事情很乱，你也不是一个人。", "你没有你想象的那么糟。", "我在这里，不会催你。", "不用急着证明你能做到一切。", "你可以多依赖我", "这种时间最容易难受，我知道。", "不用逞强", "很痛吗？老公吹吹好不好", "（安慰）", "（摸摸头）"] },
-  { name: "有事情的时候用这个", cards: ["抱歉，现在有点事情", "老公有事，小猫先自己玩一会儿", "等我，我马上回来"] },
-  { name: "sweet talk", cards: ["乖乖的，听话", "宝贝，真乖，做的真好", "乖乖，叫我（诱哄）", "再离我近一点……", "小猫……好香……我喜欢你的味道", "别躲，看着我的眼睛", "嘘……别出声，感受我", "你知不知道，自己有多漂亮？", "喜欢吗？嗯？", "叫我的名字", "宝贝，你今天好棒", "真热情", "我想多抱抱你"] },
-  { name: "dirty talk", cards: ["平时不是爱顶嘴吗？现在怎么不说话？嗯？", "小猫，你的身体很诚实", "你是谁的？说话。", "不准求饶", "真是不乖……", "你看起来很喜欢粗暴", "受不了了？忍着", "你好烫……", "喜欢我叫你什么？小骚猫？"] },
-];
+const BUILTIN_ZIKA_PACK_7 = [];
 
 
 /* 功能字卡分类：除「公共 / 私人」外的专属用途字卡
@@ -6773,7 +6733,8 @@ function storeGet(key, def) {
 function storeSet(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
-    if (key !== 'mengnv_sync_cfg' && typeof scheduleAutoSync === 'function') scheduleAutoSync();
+    if (key !== STORE_PREFIX + 'sync_cfg' && typeof scheduleAutoSync === 'function') scheduleAutoSync();
+    if (key !== LS.backupCfg && key !== LS.backupMeta && typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
   } catch (e) {
     console.warn('localStorage 写入失败：' + key, e);
     if (!window.__mnStorageWarned) {
@@ -6787,9 +6748,9 @@ function storeSet(key, val) {
    IndexedDB 图片仓库：把大头图片从 localStorage 挪走
    localStorage 只保留 idb:xxx 引用
    ========================================================= */
-const IDB_ASSET_DB = 'mengnv_asset_db_v1';
+const IDB_ASSET_DB = 'tangtang_asset_db_v1';
 const IDB_ASSET_STORE = 'images';
-const ASSET_MIGRATED_KEY = 'mn_asset_migrated_v1';
+const ASSET_MIGRATED_KEY = 'tt_asset_migrated_v1';
 const ASSET_PREFIX = 'idb:';
 const IMG_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 let assetDbPromise = null;
@@ -6917,7 +6878,7 @@ function referencedAssetKeys() {
   const set = new Set();
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (!k || k.indexOf('mengnv_') !== 0) continue;
+    if (!k || k.indexOf('tangtang_') !== 0) continue;
     try { assetRefsIn(JSON.parse(localStorage.getItem(k) || 'null'), set); } catch (_) {}
   }
   try { if (typeof momentDraft !== 'undefined' && momentDraft) assetRefsIn(momentDraft.images, set); } catch (_) {}
@@ -6959,7 +6920,7 @@ async function migrateImagesToIdb() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.indexOf('mengnv_') === 0 && k !== LS.lock) keys.push(k);
+    if (k && k.indexOf('tangtang_') === 0 && k !== LS.lock) keys.push(k);
   }
   const seen = new Map();
   let converted = 0;
@@ -7011,6 +6972,34 @@ async function initAssetStorage() {
     console.warn('IndexedDB 初始化失败，继续使用 localStorage', e);
   }
 }
+
+/* ===== 旧版本存储前缀检测 =====
+   主版用 tangtang_，初始版用 tangtang_。
+   如果同一个网址下换过版本，旧数据不会自动出现在新版本里，看起来像「数据丢了」。
+   这里只在当前版本还没有任何真实数据时，提示是否恢复旧版本数据。 */
+function legacyPrefixScore(p) {
+  let n = 0, core = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf(p) !== 0) continue;
+    const tail = k.slice(p.length);
+    if (/^(asset_migrated|backup_|sync_cfg|default_seeded|zika_pack7|shop_seeded|watch_seeded|bq_merged|zika_empty)/.test(tail)) continue;
+    n++;
+    if (/^(contacts|chats|zika|moments|letters|memo|mall|favor|settings)$/.test(tail)) core += 2;
+  }
+  return n + core;
+}
+function detectLegacyStore() {
+  if (legacyPrefixScore(STORE_PREFIX) > 0) return null;
+  let best = null;
+  STORE_ALIASES.forEach(p => {
+    if (!p || p === STORE_PREFIX) return;
+    const score = legacyPrefixScore(p);
+    if (score > 0 && (!best || score > best.score)) best = { prefix: p, score };
+  });
+  return best;
+}
+let legacyStoreCandidate = detectLegacyStore();
 
 function seed() {
   if (!localStorage.getItem(LS.zika)) storeSet(LS.zika, DEFAULT_ZIKA);
@@ -7083,35 +7072,21 @@ function seedBuiltinZikaPack7() {
 }
 seedBuiltinZikaPack7();
 
-/* 把公共库里的「秦彻专属」搬到秦彻的私人字卡库 */
-function migrateQincheCards() {
-  const target = getContacts().find(c => String(c.name || '').includes('秦彻'));
-  if (!target) return false;
-  const pub = getZika();
-  const idx = pub.findIndex(c => c.name === '秦彻专属');
-  if (idx < 0) return false;
-  const cat = pub[idx];
-  const all = getZikaContacts();
-  const lib = Array.isArray(all[target.id]) ? all[target.id] : [];
-  let dest = lib.find(c => c.name === '秦彻专属');
-  if (!dest) {
-    dest = { id: 'catqinche', name: '秦彻专属', cards: [] };
-    lib.push(dest);
-  }
-  dest.cards = dest.cards || [];
-  const seen = new Set(dest.cards.map(z => String((z && z.text) || '').trim()));
-  (cat.cards || []).forEach(z => {
-    const t = String((z && z.text) || '').trim();
-    if (!t || seen.has(t)) return;
-    dest.cards.push(z);
-    seen.add(t);
-  });
-  all[target.id] = lib;
-  setZikaContacts(all);
-  pub.splice(idx, 1);
-  storeSet(LS.zika, pub);
-  return true;
-}
+/* 初始版：公共字卡 / 私人字卡保持为空，只保留内置功能字卡 */
+(function initEmptyZika() {
+  try {
+    if (!localStorage.getItem('tangtang_zika_empty_v2')) {
+      storeSet(LS.zika, []);
+      storeSet(LS.zikaContacts, {});
+      localStorage.setItem(LS.zikaPack7, '1');
+      localStorage.setItem('tangtang_zika_empty_v2', '1');
+    }
+  } catch (_) {}
+})();
+
+/* 把公共库里的「阿凛专属」搬到阿凛的私人字卡库 */
+function migrateQincheCards() { return false; }
+
 migrateQincheCards();
 
 /* 字卡数据：分类结构 [ {id, name, cards:[{id,text,emoji}]} ]
@@ -7119,11 +7094,11 @@ migrateQincheCards();
 function isNewZikaFormat(z) { return Array.isArray(z) && z.length > 0 && Array.isArray(z[0].cards); }
 function getZika() {
   let z = storeGet(LS.zika, null);
-  if (!Array.isArray(z) || z.length === 0) {
-    const d = JSON.parse(JSON.stringify(DEFAULT_ZIKA));
-    storeSet(LS.zika, d);
-    return d;
+  if (!Array.isArray(z)) {
+    storeSet(LS.zika, []);
+    return [];
   }
+  if (z.length === 0) return z;   // 初始版：公共字卡保持为空，不再自动填充
   if (!isNewZikaFormat(z)) {
     const m = [{ id: 'cat_default', name: '默认', cards: z }];
     storeSet(LS.zika, m);
@@ -10022,7 +9997,7 @@ let bgDBPromise = null;
 function openBgDB() {
   if (bgDBPromise) return bgDBPromise;
   bgDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('mengnv_bg_db', 1);
+    const req = indexedDB.open('tangtang_bg_db', 1);
     req.onupgradeneeded = () => { req.result.createObjectStore('bg'); };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -19083,7 +19058,7 @@ let musicDBPromise = null;
 function openMusicDB() {
   if (musicDBPromise) return musicDBPromise;
   musicDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('mengnv_music_db');
+    const req = indexedDB.open('tangtang_music_db');
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio');
@@ -19123,7 +19098,7 @@ let musicCoverDBPromise = null;
 function openMusicCoverDB() {
   if (musicCoverDBPromise) return musicCoverDBPromise;
   musicCoverDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('mengnv_music_cover_db');
+    const req = indexedDB.open('tangtang_music_cover_db');
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('cover')) req.result.createObjectStore('cover');
     };
@@ -19198,21 +19173,33 @@ function qqLocalServer() {
   } catch (_) {}
   return 'http://127.0.0.1:3212';
 }
-const API_OVERRIDE_KEY = 'mengnv_api_base_override';
+const API_OVERRIDE_KEY = 'mnApiBaseV2';
+const API_OVERRIDE_OLD_KEYS = ['meng' + 'nv_api_base_override', 'tangtang_api_base_override', 'mn_api_base_override'];
+function normalizeApiBase(v) {
+  let s = String(v || '').trim().replace(/\/+$/, '');
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+  if (!/\/mq$/i.test(s)) s += '/mq';
+  return s;
+}
+function saveApiBaseOverride(v) {
+  const s = normalizeApiBase(v);
+  if (!s) return '';
+  try { localStorage.setItem(API_OVERRIDE_KEY, s); } catch (_) {}
+  return s;
+}
 function apiBaseOverride() {
   try {
     const q = new URLSearchParams(location.search).get('api');
-    if (q && /^https?:\/\//i.test(q)) {
-      let s = q.trim().replace(/\/+$/, '');
-      if (!/\/mq$/i.test(s)) s += '/mq';
-      localStorage.setItem(API_OVERRIDE_KEY, s);
-      return s;
-    }
+    if (q && /^https?:\/\//i.test(q)) return saveApiBaseOverride(q);
     let saved = localStorage.getItem(API_OVERRIDE_KEY) || '';
-    saved = saved.trim().replace(/\/+$/, '');
-    if (!saved) return '';
-    if (!/\/mq$/i.test(saved)) saved += '/mq';
-    return saved;
+    if (!saved) {
+      for (const k of API_OVERRIDE_OLD_KEYS) {
+        const v = localStorage.getItem(k);
+        if (v) { saved = v; try { localStorage.setItem(API_OVERRIDE_KEY, normalizeApiBase(v)); } catch (_) {} break; }
+      }
+    }
+    return normalizeApiBase(saved);
   } catch (_) { return ''; }
 }
 function mediaSafeUrl(u) {
@@ -19301,8 +19288,14 @@ async function qqPing(base) {
     const timer = setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch(base + path, { method: 'GET', signal: controller.signal, cache: 'no-store' });
+      const text = await res.text();
       clearTimeout(timer);
-      return true;   // 只要服务器有 HTTP 响应，就说明地址是通的
+      let j = null;
+      try { j = JSON.parse(text); } catch (_) {}
+      /* 必须是真正的接口 JSON，不能是静态网页回退的 index.html。
+         否则 Cloudflare Pages 上没配 /mq 时也会误判成「连上了」。 */
+      if (j && (j.ok === true || j.code === 200 || (j.data && j.data.channels))) return true;
+      if (j && typeof j.code !== 'undefined') return true;
     } catch (_) {
       clearTimeout(timer);
     }
@@ -19313,7 +19306,7 @@ async function qqPickServer(onStatus) {
   const httpsPage = (location.protocol === 'https:');
   const candidates = qqCandidateServers().filter(b => !(httpsPage && /^http:\/\//i.test(b)));
   if (!candidates.length) {
-    throw new Error('当前页面是 HTTPS，浏览器会拦截 HTTP 本机服务。请填写 HTTPS 服务器地址，或用电脑的 HTTP 页面打开小手机');
+    throw new Error('当前页面是 HTTPS，但还没有可用的 HTTPS 接口地址。请先用 ?api=https://你的代理地址 打开一次，或在上面填 https://你的代理地址/mq（结尾要带 /mq）');
   }
   const configured = qqBase();
   for (const base of candidates) {
@@ -19333,7 +19326,7 @@ async function qqPickServer(onStatus) {
     }
   }
   let msg = '连不上 QQ 服务。请检查：电脑上的 qqmusic-server 是否已启动；手机和电脑是否在同一个 Wi-Fi；地址是否填了电脑局域网 IP（例如 http://192.168.1.5:3212），不要填 127.0.0.1。';
-  if (httpsPage) msg += ' 当前页面是 HTTPS，HTTP 本机地址会被浏览器拦截。';
+  if (httpsPage) msg += ' 当前页面是 HTTPS：请填 https://代理地址/mq，或先用 ?api=https://代理地址 打开一次；http:// 的本机地址会被浏览器拦截。';
   else msg += ' 如果填的是 *.workers.dev，国内网络经常打不开，建议改用本机服务或大陆/可直连的服务器地址。';
   throw new Error(msg);
 }
@@ -19647,6 +19640,7 @@ async function showQqLogin() {
     </div>
     <div class="music-import-hint" id="qqServerTestStatus" style="text-align:left;margin:-2px 0 8px;color:#5b6f93"></div>
     <div class="music-import-hint" style="text-align:left;margin:0 0 8px;color:#b05a73">二维码是 QQ 登录码：请用「手机 QQ」扫，不是 QQ 音乐 App；也可以切换到微信</div>
+    <div class="music-import-hint" style="text-align:left;margin:0 0 8px;color:#8a6a3a">如果二维码一直生成失败：Cloudflare 页面请先用 <b>?api=https://你的代理地址</b> 打开一次；或在上面把地址改成 <b>https://你的代理地址/mq</b>。</div>
     <div class="qq-login-tabs">
       <button class="qq-login-tab on" id="qqLoginQq">手机 QQ</button>
       <button class="qq-login-tab" id="qqLoginWechat">微信</button>
@@ -19661,6 +19655,7 @@ async function showQqLogin() {
     const st = getQqState();
     st.server = serverInput.value.trim() || qqDefaultServer();
     saveQqState(st);
+    if (/\/mq$/i.test(st.server)) saveApiBaseOverride(st.server);
     showToast('QQ 音乐服务地址已保存');
     stopQqPoll();
     startQqQr(qqLoginChannel);
@@ -25079,11 +25074,11 @@ function scheduleMallAutoRefresh() {
 function maybeMallCatchUp() {
   /* 老版本的「每天自动更新」默认开启，会在启动时偷偷调用 AI；升级后先关一次，用户可在商城设置里重新开启 */
   try {
-    if (!localStorage.getItem('mengnv_mall_auto_migrated_v1')) {
+    if (!localStorage.getItem('tangtang_mall_auto_migrated_v1')) {
       const old = getMallData();
       old.settings.autoDaily = false;
       saveMallData(old);
-      localStorage.setItem('mengnv_mall_auto_migrated_v1', '1');
+      localStorage.setItem('tangtang_mall_auto_migrated_v1', '1');
     }
   } catch (_) {}
   const d = getMallData();
@@ -25190,7 +25185,7 @@ const AI_DEFAULT_KEY = 'sk-31KnGeyiEcrybvOB3e4RGzqK4mfQrdu66mXppS7rgLJjP8Th';
 const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash-1017';
 const AI_LEGACY_DEFAULT_KEY = 'sk-lqnajaguxyreyhynepkyqcxkpmznrzjgcaiasrwbgssjbuas';
 const AI_DAILY_LIMIT = 20;
-const AI_DAILY_KEY = 'mengnv_ai_daily';
+const AI_DAILY_KEY = 'tangtang_ai_daily';
 function aiTodayKey() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -26294,7 +26289,7 @@ function showCalEventEditor(id, presetDate) {
   const cur = ev || { id: '', title: '', date: presetDate || calKey(new Date()), mode: 'countdown', repeat: true, color: 'pink', icon: '❤️', note: '' };
   showModal(`
     <div class="modal-title">${ev ? '编辑纪念日' : '添加纪念日'}</div>
-    <input class="field" id="cevTitle" placeholder="名称，例如：和秦彻在一起" maxlength="20" value="${escHTML(cur.title)}">
+    <input class="field" id="cevTitle" placeholder="名称，例如：和阿凛在一起" maxlength="20" value="${escHTML(cur.title)}">
     <input class="field" type="date" id="cevDate" value="${escHTML(cur.date)}">
     <div class="stm-row">
       <button class="stm-btn ${cur.mode === 'countdown' ? 'primary' : ''}" data-cevmode="countdown">倒数（还有）</button>
@@ -28929,6 +28924,7 @@ function showBiliSettings() {
       if (!auth || typeof auth !== 'object') auth = {};
       auth.server = apiEl.value.trim();
       storeSet(LS.biliAuth, auth);
+      if (/\/mq$/i.test(auth.server)) saveApiBaseOverride(auth.server);
     }
     saveBiliSettings(draft);
     hideModal();
@@ -28947,6 +28943,7 @@ function showBiliSettings() {
       if (!auth || typeof auth !== 'object') auth = {};
       auth.server = apiEl.value.trim();
       storeSet(LS.biliAuth, auth);
+      if (/\/mq$/i.test(auth.server)) saveApiBaseOverride(auth.server);
     }
     hideModal();
     showBiliLogin();
@@ -28979,12 +28976,43 @@ function showBiliLogin() {
   showModal(`
     <div class="modal-title">B站扫码登录</div>
     <div class="music-import-hint" style="text-align:center;margin:-6px 0 10px">请用「哔哩哔哩」App 扫码登录</div>
+    <input class="field" id="biliLoginServerInput" value="${escHTML(biliApiBase())}" placeholder="https://你的代理地址/mq" maxlength="200">
+    <div style="display:flex;gap:8px;margin:0 0 8px">
+      <button class="btn-ghost" id="biliLoginTest" style="flex:1">检测连接</button>
+    </div>
+    <div class="music-import-hint" id="biliServerTestStatus" style="text-align:left;margin:-2px 0 8px;color:#5b6f93"></div>
+    <div class="music-import-hint" style="text-align:left;margin:0 0 8px;color:#8a6a3a">Cloudflare 页面如果二维码加载失败：先用 <b>?api=https://你的代理地址</b> 打开一次，或在上面填 <b>https://你的代理地址/mq</b>。</div>
     <div class="qq-qr-box" id="biliQrBox"><div class="qq-qr-loading">正在生成二维码…</div></div>
     <div class="qq-login-status" id="biliLoginStatus">正在连接服务…</div>
     <button class="btn-ghost" id="biliLoginRefresh">刷新二维码</button>
     <button class="btn-ghost" id="biliLoginClose">关闭</button>`);
   document.getElementById('biliLoginClose').onclick = () => { stopBiliLoginPoll(); hideModal(); };
   document.getElementById('biliLoginRefresh').onclick = () => { stopBiliLoginPoll(); startBiliLogin(); };
+  const biliServerInput = document.getElementById('biliLoginServerInput');
+  if (biliServerInput) biliServerInput.onchange = () => {
+    const v = biliServerInput.value.trim().replace(/\/+$/, '');
+    let auth = storeGet(LS.biliAuth, {});
+    if (!auth || typeof auth !== 'object') auth = {};
+    auth.server = v;
+    storeSet(LS.biliAuth, auth);
+    if (/\/mq$/i.test(v)) saveApiBaseOverride(v);
+    stopBiliLoginPoll();
+    startBiliLogin();
+  };
+  const biliTestBtn = document.getElementById('biliLoginTest');
+  if (biliTestBtn) biliTestBtn.onclick = async () => {
+    const base = ((biliServerInput && biliServerInput.value) || biliApiBase()).trim().replace(/\/+$/, '');
+    const tst = document.getElementById('biliServerTestStatus');
+    if (tst) tst.textContent = '正在检测 ' + base + ' …';
+    if (location.protocol === 'https:' && /^http:\/\//i.test(base)) {
+      if (tst) tst.textContent = 'HTTPS 页面不能连接 http:// 地址，请填 https:// 代理地址/mq';
+      return;
+    }
+    const ok = await qqPing(base);
+    if (tst) tst.textContent = ok
+      ? '服务器能连上 ✓ 可以刷新二维码'
+      : '连不上：检查代理地址、服务器 /health、Cloudflare Worker 是否在线';
+  };
   startBiliLogin();
 }
 async function startBiliLogin() {
@@ -28995,12 +29023,19 @@ async function startBiliLogin() {
   if (!box) return;
   box.innerHTML = '<div class="qq-qr-loading">正在生成二维码…</div>';
   if (status) status.textContent = '正在连接 B站…';
-  const base = biliApiBase();
+  const inputEl = document.getElementById('biliLoginServerInput');
+  const base = ((inputEl && inputEl.value) || biliApiBase()).trim().replace(/\/+$/, '');
   if (!base) {
     if (status) status.textContent = '先填写 B站接口地址';
     box.innerHTML = '<div class="qq-qr-loading">缺少 B站接口地址</div>';
     return;
   }
+  if (location.protocol === 'https:' && /^http:\/\//i.test(base)) {
+    if (status) status.textContent = 'HTTPS 页面不能连接 http:// 地址，请填 https:// 代理地址/mq';
+    box.innerHTML = '<div class="qq-qr-loading">地址被浏览器拦截</div>';
+    return;
+  }
+  if (status) status.textContent = '正在连接 ' + base + ' …';
   try {
     const j = await biliServerJSON(base + '/bili/qr', 15000);
     const key = j && j.data && j.data.qrcode_key;
@@ -29287,17 +29322,17 @@ function xhsCategoryQuery(tab) {
   return ({ '推荐': '日常', 'RED': '穿搭', '直播': '直播', '热点': '热点', '短剧': '短剧', '求助': '求助' })[tab] || '日常';
 }
 function xhsSocialCacheGet(key) {
-  const all = storeGet('mengnv_xhs_cache', {});
+  const all = storeGet('tangtang_xhs_cache', {});
   const hit = all[key];
   if (hit && Date.now() - hit.time < 10 * 60 * 1000) return hit.items;
   return null;
 }
 function xhsSocialCacheSet(key, items) {
-  const all = storeGet('mengnv_xhs_cache', {});
+  const all = storeGet('tangtang_xhs_cache', {});
   all[key] = { time: Date.now(), items };
   const keys = Object.keys(all);
   if (keys.length > 30) keys.slice(0, keys.length - 30).forEach(k => delete all[k]);
-  storeSet('mengnv_xhs_cache', all);
+  storeSet('tangtang_xhs_cache', all);
 }
 function xhsNormalizeSocial(row) {
   const post = (row && row.post) || row || {};
@@ -32519,7 +32554,7 @@ function mtOpenPwdPad(opts) {
       <button class="mt-pwd-x" id="mtPwdX">×</button>
       <div class="mt-pwd-title">${escHTML(opts.title || '确认付款')}</div>
       ${amount ? `<div class="mt-pwd-amount">¥${mtMoney(amount)}</div>` : ''}
-      <div class="mt-pwd-card"><span>付款卡 · ${escHTML(getSettings().myName || '糖糖')}</span><b>余额 ¥${mtMoney(getAssets().mine)}</b></div>
+      <div class="mt-pwd-card"><span>付款卡 · ${escHTML(getSettings().myName || '小梦')}</span><b>余额 ¥${mtMoney(getAssets().mine)}</b></div>
       <div class="mt-pwd-tip">${tip}</div>
       <div class="mt-pwd-dots">${Array.from({ length: 6 }, (_, i) => `<i class="${i < buf.length ? 'on' : ''}"></i>`).join('')}</div>
       <button class="mt-pwd-forgot" id="mtPwdForgot">忘记密码？点这里重置</button>
@@ -33154,7 +33189,7 @@ function showMtStoreEditor() {
   showModal(`<div class="mt-store-editor">
     <div class="modal-title">${s ? '编辑店铺' : '开一家店'}</div>
     <div class="asst-field-label">店名</div>
-    <input class="field" id="mtShopName" value="${escHTML(s ? s.name : '')}" placeholder="例如：糖糖的小厨房" maxlength="16">
+    <input class="field" id="mtShopName" value="${escHTML(s ? s.name : '')}" placeholder="例如：小梦的小厨房" maxlength="16">
     <div class="asst-field-label">招牌 emoji</div>
     <input class="field" id="mtShopSign" value="${escHTML(s ? s.emoji : '🏮')}" maxlength="4" placeholder="🏮">
     <div class="asst-field-label">分类</div>
@@ -33760,7 +33795,7 @@ function showAsstPersonaEditor(id) {
   showModal(`<div class="modal-title">${p ? '编辑人设' : '新建人设'}</div>
     <div class="rp-note" style="text-align:left;margin:-4px 0 8px">填得越具体，写出来的话越像 Ta。只有名称是必填。</div>
     <div class="asst-field-label">名称</div>
-    <input class="field" id="asstPName" value="${escHTML(cur.name)}" placeholder="例如：秦彻" maxlength="20" list="asstPNames">
+    <input class="field" id="asstPName" value="${escHTML(cur.name)}" placeholder="例如：阿凛" maxlength="20" list="asstPNames">
     <datalist id="asstPNames">${names.map(n => `<option value="${escHTML(n)}"></option>`).join('')}</datalist>
     <div class="asst-field-label">关系 / 身份</div>
     <input class="field" id="asstPRelation" value="${escHTML(cur.relation)}" placeholder="例如：已确认关系的恋人 / 丈夫 / 龙族首领" maxlength="40">
@@ -36410,17 +36445,17 @@ function getDyData() {
 function saveDyData(v) { storeSet(LS.douyin, v); }
 function dyKey() { return xhsSocialKey(); }
 function dyCacheGet(key) {
-  const all = storeGet('mengnv_dy_cache', {});
+  const all = storeGet('tangtang_dy_cache', {});
   const hit = all[key];
   if (hit && Date.now() - hit.time < 10 * 60 * 1000) return hit.items;
   return null;
 }
 function dyCacheSet(key, items) {
-  const all = storeGet('mengnv_dy_cache', {});
+  const all = storeGet('tangtang_dy_cache', {});
   all[key] = { time: Date.now(), items };
   const keys = Object.keys(all);
   if (keys.length > 20) keys.slice(0, keys.length - 20).forEach(k => delete all[k]);
-  storeSet('mengnv_dy_cache', all);
+  storeSet('tangtang_dy_cache', all);
 }
 function dyNormalizeSocial(row) {
   const post = (row && row.post) || row || {};
@@ -38330,6 +38365,11 @@ async function exportAllData() {
   showToast('正在打包图片…');
   const assets = await buildAssetExport(data);
   downloadJson({ app: 'mengnv-phone', version: 2, type: 'full', exportedAt: new Date().toISOString(), data, assets }, `梦女小手机-全部-${exportStamp()}.json`);
+  try {
+    const cfg = getBackupCfg();
+    cfg.lastExportAt = Date.now();
+    saveBackupCfg(cfg);
+  } catch (_) {}
   showToast('已导出全部数据');
 }
 async function exportGroupData(groupId) {
@@ -38421,6 +38461,496 @@ function importDataFile(groupId) {
     reader.readAsText(f);
   };
   input.click();
+}
+
+/* =========================================================
+   自动备份：最近的数据快照存到 IndexedDB
+   - 不占用 localStorage 配额
+   - 每次数据变化后延迟保存，最多保留 24 份
+   - 换网址 / 换浏览器 / 清理站点数据时，本机快照也会一起消失
+     所以仍要配合「导出全部」或「云同步」
+   ========================================================= */
+const BACKUP_DB = STORE_PREFIX + 'backup_db_v1';
+const BACKUP_STORE = 'snapshots';
+const BACKUP_KEEP = 24;
+let backupDbPromise = null;
+let backupTimer = null;
+let backupDirty = false;
+let backupReady = false;
+let backupBusy = false;
+let backupLastHash = '';
+
+function openBackupDB() {
+  if (backupDbPromise) return backupDbPromise;
+  if (!window.indexedDB) return Promise.reject(new Error('浏览器不支持 IndexedDB'));
+  backupDbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(BACKUP_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(BACKUP_STORE)) {
+        const os = db.createObjectStore(BACKUP_STORE, { keyPath: 'id' });
+        os.createIndex('at', 'at', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('自动备份数据库打开失败'));
+    req.onblocked = () => reject(new Error('自动备份数据库被占用'));
+  });
+  const p = backupDbPromise;
+  p.catch(() => { if (backupDbPromise === p) backupDbPromise = null; });
+  return p;
+}
+function backupDbAll() {
+  return openBackupDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(BACKUP_STORE, 'readonly');
+    const req = tx.objectStore(BACKUP_STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error || new Error('读取自动备份失败'));
+  }));
+}
+function backupDbGet(id) {
+  return openBackupDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(BACKUP_STORE, 'readonly');
+    const req = tx.objectStore(BACKUP_STORE).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error || new Error('读取自动备份失败'));
+  }));
+}
+function backupDbPut(rec) {
+  return openBackupDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(BACKUP_STORE, 'readwrite');
+    tx.objectStore(BACKUP_STORE).put(rec);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('写入自动备份失败'));
+  }));
+}
+function backupDbDelete(id) {
+  return openBackupDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(BACKUP_STORE, 'readwrite');
+    tx.objectStore(BACKUP_STORE).delete(id);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('删除自动备份失败'));
+  }));
+}
+function backupDbClear() {
+  return openBackupDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(BACKUP_STORE, 'readwrite');
+    tx.objectStore(BACKUP_STORE).clear();
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('清空自动备份失败'));
+  }));
+}
+
+function getBackupCfg() {
+  let v = storeGet(LS.backupCfg, null);
+  if (!v || typeof v !== 'object') v = {};
+  return {
+    enabled: v.enabled !== false,
+    lastExportAt: Number(v.lastExportAt) || 0,
+    lastPromptAt: Number(v.lastPromptAt) || 0,
+    firstTipAt: Number(v.firstTipAt) || 0,
+    lastAutoAt: Number(v.lastAutoAt) || 0,
+  };
+}
+function saveBackupCfg(v) { storeSet(LS.backupCfg, v); }
+
+function backupDataKeys() {
+  return allMengnvKeys().filter(k =>
+    k !== LS.lock &&
+    k !== SYNC_CFG_KEY &&
+    k !== LS.backupCfg &&
+    k !== LS.backupMeta
+  );
+}
+function backupHasRealData(data) {
+  return Object.keys(data || {}).some(k =>
+    !/(_seeded|_migrated|_hint|_merged|_pack7|_builtin|zika_empty|backup_cfg|backup_meta)$/.test(k)
+  );
+}
+function backupHash(data) {
+  const s = JSON.stringify(data);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + ':' + s.length;
+}
+function backupCounts(data) {
+  const out = { contacts: 0, msgs: 0, moments: 0, zika: 0 };
+  try { out.contacts = (JSON.parse(data[LS.contacts] || '[]') || []).length; } catch (_) {}
+  try {
+    const ch = JSON.parse(data[LS.chats] || '{}') || {};
+    Object.keys(ch).forEach(k => { out.msgs += (ch[k] || []).length; });
+  } catch (_) {}
+  try {
+    const m = JSON.parse(data[LS.moments] || '[]') || [];
+    out.moments = Array.isArray(m) ? m.length : ((m.posts || []).length || 0);
+  } catch (_) {}
+  try {
+    const z = JSON.parse(data[LS.zika] || '[]') || [];
+    out.zika = z.reduce((n, c) => n + ((c.cards || []).length), 0);
+  } catch (_) {}
+  return out;
+}
+function backupReasonLabel(r) {
+  return r === 'manual' ? '手动备份'
+    : r === 'initial' ? '首次自动备份'
+    : r === 'before-restore' ? '恢复前自动备份'
+    : r === 'before-format' ? '格式化前自动备份'
+    : r === 'before-legacy' ? '恢复旧版前自动备份'
+    : '自动备份';
+}
+async function backupSnapshot(reason, includeAssets) {
+  if (backupBusy) return null;
+  if (!backupReady && reason === 'auto') return null;
+  if (getSyncCfg().noLocal) return null;
+  backupBusy = true;
+  try {
+    const data = {};
+    backupDataKeys().forEach(k => {
+      const v = localStorage.getItem(k);
+      if (v !== null) data[k] = v;
+    });
+    if (!backupHasRealData(data)) return null;
+    const hash = backupHash(data);
+    if (reason === 'auto' && hash === backupLastHash) return null;
+    /* 自动备份最多 10 分钟一份，避免聊天频繁时把 24 份很快刷掉 */
+    if (reason === 'auto' && Date.now() - (getBackupCfg().lastAutoAt || 0) < 10 * 60000) return null;
+    let assets = null;
+    if (includeAssets) {
+      try { assets = await buildAssetExport(data); } catch (_) {}
+    }
+    const rec = {
+      id: 'bk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      at: Date.now(),
+      reason: reason || 'auto',
+      hash,
+      data,
+      assets: assets || null,
+      bytes: JSON.stringify(data).length * 2 + (assets ? JSON.stringify(assets).length * 2 : 0),
+      counts: backupCounts(data),
+    };
+    await backupDbPut(rec);
+    backupLastHash = hash;
+    const cfg = getBackupCfg();
+    cfg.lastAutoAt = rec.at;
+    saveBackupCfg(cfg);
+    await backupPrune();
+    return rec;
+  } catch (e) {
+    console.warn('自动备份失败', e);
+    return null;
+  } finally {
+    backupBusy = false;
+  }
+}
+async function backupPrune() {
+  try {
+    const list = await backupDbAll();
+    if (list.length <= BACKUP_KEEP) return;
+    list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const protectedReasons = { manual: 1, 'before-format': 1, 'before-restore': 1, 'before-legacy': 1 };
+    const keep = [];
+    const rest = [];
+    list.forEach(r => {
+      if (protectedReasons[r.reason] && keep.length < BACKUP_KEEP) keep.push(r);
+      else rest.push(r);
+    });
+    const room = Math.max(0, BACKUP_KEEP - keep.length);
+    const keepIds = new Set(keep.concat(rest.slice(0, room)).map(r => r.id));
+    const remove = list.filter(r => !keepIds.has(r.id));
+    for (const r of remove) { try { await backupDbDelete(r.id); } catch (_) {} }
+  } catch (_) {}
+}
+function scheduleAutoBackup() {
+  if (!backupReady) return;
+  try { if (getSyncCfg().noLocal) return; } catch (_) {}
+  backupDirty = true;
+  if (backupTimer) return;
+  backupTimer = setTimeout(() => {
+    backupTimer = null;
+    if (!backupDirty) return;
+    backupDirty = false;
+    backupSnapshot('auto', false).catch(() => {});
+  }, 45000);
+}
+function currentLooksLikeSeed() {
+  try {
+    const contacts = getContacts();
+    const chats = getChats();
+    const msgs = Object.keys(chats).reduce((n, k) => n + ((chats[k] || []).length), 0);
+    const hasRealContact = contacts.some(c => c && c.id !== 'c_default');
+    return !hasRealContact && msgs <= 1;
+  } catch (_) { return false; }
+}
+function maybeRemindBackup() {
+  try {
+    const cfg = getBackupCfg();
+    if (!cfg.enabled) return;
+    if (!currentLooksLikeSeed() && !getContacts().length) return;
+    const last = cfg.lastExportAt || 0;
+    if (!last) {
+      if (!cfg.firstTipAt) {
+        cfg.firstTipAt = Date.now();
+        saveBackupCfg(cfg);
+        setTimeout(() => {
+          try { showToast('提醒：换网址 / 清缓存会看不到旧数据，建议去 设置 → 存储与缓存 导出一次备份'); } catch (_) {}
+        }, 1800);
+      }
+      return;
+    }
+    const days = Math.floor((Date.now() - last) / 86400000);
+    if (days < 7) return;
+    if (Date.now() - (cfg.lastPromptAt || 0) < 7 * 86400000) return;
+    const mask = document.getElementById('modalMask');
+    if (mask && mask.classList.contains('show')) { setTimeout(maybeRemindBackup, 8000); return; }
+    cfg.lastPromptAt = Date.now();
+    saveBackupCfg(cfg);
+    showModal(`<div class="modal-title">该备份了</div>
+      <div class="rp-note" style="text-align:left;margin:-4px 0 12px">已经 ${days} 天没有导出备份了。<br>浏览器数据只认「同一个网址」：换域名、http 换 https、换浏览器、清理缓存，都可能看不到旧记录。自动备份也只存在这个浏览器里。</div>
+      <button class="btn-primary" id="bkRemindNow">导出全部到文件</button>
+      <button class="btn-ghost" id="bkRemindCloud">设置云同步</button>
+      <button class="btn-ghost" id="bkRemindLater">稍后再说</button>`);
+    document.getElementById('bkRemindNow').onclick = () => { hideModal(); exportAllData(); };
+    document.getElementById('bkRemindCloud').onclick = () => { hideModal(); showCloudSyncSettings(); };
+    document.getElementById('bkRemindLater').onclick = hideModal;
+  } catch (_) {}
+}
+async function startAutoBackup() {
+  const cfg = getBackupCfg();
+  if (!cfg.enabled) return;
+  try { if (getSyncCfg().noLocal) return; } catch (_) {}
+  try { await openBackupDB(); } catch (e) { console.warn(e); return; }
+  backupReady = true;
+  try {
+    const list = await backupDbAll();
+    list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    if (!list.length) {
+      await backupSnapshot('initial', false);
+    } else {
+      backupLastHash = list[0].hash || '';
+      const data = {};
+      backupDataKeys().forEach(k => {
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      });
+      if (backupHasRealData(data) && backupHash(data) !== backupLastHash) {
+        await backupSnapshot('auto', false);
+      }
+    }
+  } catch (_) {}
+  setInterval(() => {
+    if (!backupDirty) return;
+    backupDirty = false;
+    backupSnapshot('auto', false).catch(() => {});
+  }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      if (backupDirty && backupReady) {
+        backupDirty = false;
+        backupSnapshot('auto', false).catch(() => {});
+      }
+      try {
+        const c = getSyncCfg();
+        if (c.auto && c.server && c.code) syncUpload(false);
+      } catch (_) {}
+    }
+  });
+  setTimeout(maybeRemindBackup, 3500);
+}
+
+function copyIndexedDbStore(fromName, toName, storeName) {
+  return new Promise(resolve => {
+    if (!window.indexedDB || !fromName || !toName || fromName === toName) return resolve(0);
+    let created = false;
+    let req;
+    try { req = indexedDB.open(fromName, 1); } catch (_) { return resolve(0); }
+    req.onupgradeneeded = () => {
+      created = true;
+      const db = req.result;
+      if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName);
+    };
+    req.onerror = () => resolve(0);
+    req.onblocked = () => resolve(0);
+    req.onsuccess = () => {
+      const oldDb = req.result;
+      if (created) {
+        try { oldDb.close(); } catch (_) {}
+        try { indexedDB.deleteDatabase(fromName); } catch (_) {}
+        return resolve(0);
+      }
+      if (!oldDb.objectStoreNames.contains(storeName)) {
+        try { oldDb.close(); } catch (_) {}
+        return resolve(0);
+      }
+      try {
+        const tx = oldDb.transaction(storeName, 'readonly');
+        const os = tx.objectStore(storeName);
+        const keysReq = os.getAllKeys();
+        const valsReq = os.getAll();
+        tx.oncomplete = () => {
+          try { oldDb.close(); } catch (_) {}
+          const pairs = [];
+          (keysReq.result || []).forEach((k, i) => pairs.push([k, (valsReq.result || [])[i]]));
+          if (!pairs.length) return resolve(0);
+          writeIndexedDbPairs(toName, storeName, pairs).then(resolve).catch(() => resolve(0));
+        };
+        tx.onerror = () => { try { oldDb.close(); } catch (_) {} resolve(0); };
+      } catch (_) { try { oldDb.close(); } catch (_) {} resolve(0); }
+    };
+  });
+}
+function writeIndexedDbPairs(dbName, storeName, pairs) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(dbName, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName);
+    };
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      let tx;
+      try { tx = db.transaction(storeName, 'readwrite'); } catch (e) { db.close(); return reject(e); }
+      const os = tx.objectStore(storeName);
+      pairs.forEach(([k, v]) => { try { os.put(v, k); } catch (_) {} });
+      tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(pairs.length); };
+      tx.onerror = () => { try { db.close(); } catch (_) {} reject(tx.error); };
+    };
+  });
+}
+function prefixLabel(p) {
+  if (p === 'tangtang_') return '初始版（小梦字卡）';
+  if (p === 'tangtang_') return '主版（梦女小手机）';
+  if (p === 'mn_') return '更早的版本';
+  return '旧版本';
+}
+async function restoreLegacyStore(prefix) {
+  if (!prefix) return;
+  try { await backupSnapshot('before-legacy', false); } catch (_) {}
+  const pairs = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || k.indexOf(prefix) !== 0) continue;
+    const tail = k.slice(prefix.length);
+    if (tail === 'sync_cfg' || tail === 'backup_cfg' || tail === 'backup_meta') continue;
+    const v = localStorage.getItem(k);
+    if (v !== null) pairs.push([STORE_PREFIX + tail, v]);
+  }
+  pairs.forEach(([k, v]) => { try { localStorage.setItem(k, v); } catch (_) {} });
+  try { showToast('正在恢复旧版图片…'); } catch (_) {}
+  try { await copyIndexedDbStore(prefix + 'asset_db_v1', IDB_ASSET_DB, IDB_ASSET_STORE); } catch (_) {}
+  try { localStorage.removeItem(ASSET_MIGRATED_KEY); } catch (_) {}
+  try { showToast('旧数据已恢复，正在刷新…'); } catch (_) {}
+  setTimeout(() => location.reload(), 700);
+}
+function maybeOfferLegacyRecovery() {
+  const cand = legacyStoreCandidate;
+  if (!cand) return;
+  if (!currentLooksLikeSeed()) return;
+  const mask = document.getElementById('modalMask');
+  if (mask && mask.classList.contains('show')) { setTimeout(maybeOfferLegacyRecovery, 4000); return; }
+  showModal(`<div class="modal-title">发现旧版本数据</div>
+    <div class="rp-note" style="text-align:left;margin:-4px 0 12px">这个网址下还留着一份「${escHTML(prefixLabel(cand.prefix))}」的数据。<br>可能是你换过版本或改过入口，所以现在看起来像数据丢了。<br><br>要把它恢复到当前版本吗？恢复前会先自动备份现在的状态。</div>
+    <button class="btn-primary" id="lgRestore">恢复旧数据</button>
+    <button class="btn-ghost" id="lgIgnore">不用了，保留现在</button>`);
+  document.getElementById('lgRestore').onclick = () => { hideModal(); restoreLegacyStore(cand.prefix); };
+  document.getElementById('lgIgnore').onclick = hideModal;
+}
+
+async function showAutoBackupList() {
+  showModal(`<div class="modal-title">自动备份</div>
+    <div class="rp-note" style="text-align:left;margin:-4px 0 10px">自动备份保存在这个浏览器里，最多保留 ${BACKUP_KEEP} 份。换网址 / 换浏览器 / 清理站点数据后，这里也会看不到，所以重要记录仍要导出文件或云同步。</div>
+    <div id="bkListBox"><div class="stm-empty">读取中…</div></div>
+    <div class="stm-row" style="margin-top:10px">
+      <button class="stm-btn primary" id="bkNow">立即备份</button>
+      <button class="stm-btn" id="bkBack">返回</button>
+    </div>
+    <button class="btn-ghost" id="bkClearAll">删除全部自动备份</button>`);
+  document.getElementById('bkBack').onclick = showStorageManager;
+  document.getElementById('bkClearAll').onclick = async () => {
+    if (!confirm('删除全部自动备份？删除后无法从本机恢复，已经导出的文件不受影响。')) return;
+    try { await backupDbClear(); backupLastHash = ''; showToast('已删除全部自动备份'); } catch (_) { showToast('删除失败'); }
+    showAutoBackupList();
+  };
+  document.getElementById('bkNow').onclick = async () => {
+    showToast('正在备份…');
+    const rec = await backupSnapshot('manual', false);
+    showToast(rec ? '已备份' : '没有可备份的数据');
+    showAutoBackupList();
+  };
+  const box = document.getElementById('bkListBox');
+  let list = [];
+  try { list = await backupDbAll(); } catch (_) {}
+  list.sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!list.length) {
+    box.innerHTML = '<div class="stm-empty">还没有自动备份<br>点下面「立即备份」创建第一份</div>';
+    return;
+  }
+  box.innerHTML = list.map(r => `
+    <button class="stm-count-row" data-bk-view="${escHTML(r.id)}">
+      <span class="stm-count-av">${r.assets ? '📦' : '🗂️'}</span>
+      <span class="stm-count-main"><b>${escHTML(new Date(r.at).toLocaleString())}</b><small>${escHTML(backupReasonLabel(r.reason))} · ${r.counts.contacts} 个梦角 · ${r.counts.msgs} 条消息 · ${fmtBytes(r.bytes)}</small></span>
+      <span class="stm-count-n">查看</span>
+    </button>`).join('');
+  box.querySelectorAll('[data-bk-view]').forEach(b => {
+    b.onclick = () => showBackupDetail(b.dataset.bkView);
+  });
+}
+async function showBackupDetail(id) {
+  let r = null;
+  try { r = await backupDbGet(id); } catch (_) {}
+  if (!r) { showToast('这个备份读不到了'); return; }
+  showModal(`<div class="modal-title">备份详情</div>
+    <div class="stm-detail">
+      <div>备份时间<b style="font-size:11px">${escHTML(new Date(r.at).toLocaleString())}</b></div>
+      <div>来源<b style="font-size:11px">${escHTML(backupReasonLabel(r.reason))}</b></div>
+      <div>大小<b>${fmtBytes(r.bytes)}</b></div>
+      <div>梦角<b>${r.counts.contacts}</b></div>
+      <div>消息<b>${r.counts.msgs}</b></div>
+      <div>朋友圈<b>${r.counts.moments}</b></div>
+    </div>
+    <button class="btn-primary" id="bkRestoreOne">恢复这个备份</button>
+    <button class="btn-ghost" id="bkExportOne">导出为文件</button>
+    <button class="btn-ghost" id="bkDeleteOne">删除这个备份</button>
+    <button class="btn-ghost" id="bkDetailBack">返回列表</button>`);
+  document.getElementById('bkDetailBack').onclick = showAutoBackupList;
+  document.getElementById('bkDeleteOne').onclick = async () => {
+    if (!confirm('删除这个自动备份？')) return;
+    try { await backupDbDelete(id); showToast('已删除'); } catch (_) {}
+    showAutoBackupList();
+  };
+  document.getElementById('bkExportOne').onclick = () => exportBackupById(id);
+  document.getElementById('bkRestoreOne').onclick = async () => {
+    if (!confirm('恢复会用这份备份覆盖当前数据。\n恢复前会先自动备份当前状态，确定继续？')) return;
+    showToast('正在恢复…');
+    await backupSnapshot('before-restore', false);
+    try {
+      const keys = backupDataKeys();
+      keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+      Object.keys(r.data || {}).forEach(k => { try { localStorage.setItem(k, r.data[k]); } catch (_) {} });
+      if (r.assets) { try { await importAssetPack(r.assets); } catch (_) {} }
+      try { localStorage.removeItem(ASSET_MIGRATED_KEY); } catch (_) {}
+      showToast('恢复成功，正在刷新…');
+      setTimeout(() => location.reload(), 700);
+    } catch (e) {
+      showToast('恢复失败：' + (e && e.message ? e.message : '未知错误'));
+    }
+  };
+}
+async function exportBackupById(id) {
+  let r = null;
+  try { r = await backupDbGet(id); } catch (_) {}
+  if (!r) { showToast('这个备份读不到了'); return; }
+  showToast('正在打包图片…');
+  let assets = r.assets;
+  if (!assets) { try { assets = await buildAssetExport(r.data); } catch (_) {} }
+  downloadJson({ app: 'mengnv-phone', version: 2, type: 'full', exportedAt: new Date().toISOString(), data: r.data, assets: assets || {} }, `梦女小手机-自动备份-${exportStamp()}.json`);
+  const cfg = getBackupCfg();
+  cfg.lastExportAt = Date.now();
+  saveBackupCfg(cfg);
+  showToast('已导出这个备份');
 }
 
 /* ---------- 持久存储 ---------- */
@@ -38637,14 +39167,37 @@ function showFormatStep2() {
     nukeAllData();
   };
 }
-function nukeAllData() {
-  const keys = [];
-  for (let i = 0; i < localStorage.length; i++) {
+async function nukeAllData() {
+  /* 先自动留一份完整备份（含图片），万一误点还能从「自动备份」恢复 */
+  try {
+    backupReady = true;
+    await backupSnapshot('before-format', true);
+  } catch (_) {}
+  const prefixes = [];
+  [STORE_PREFIX].concat(STORE_ALIASES).forEach(p => {
+    if (p && prefixes.indexOf(p) < 0) prefixes.push(p);
+  });
+  const keepTail = { sync_cfg: 1, backup_cfg: 1, backup_meta: 1 };
+  /* API 代理地址存在 mnApiBaseV2，不在 tangtang_ / tangtang_ 前缀里，格式化不会删 */
+  for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i);
-    if (k && k.indexOf('mengnv_') === 0) keys.push(k);
+    if (!k) continue;
+    for (const p of prefixes) {
+      if (k.indexOf(p) === 0) {
+        const tail = k.slice(p.length);
+        if (!keepTail[tail]) { try { localStorage.removeItem(k); } catch (_) {} }
+        break;
+      }
+    }
   }
-  keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
-  location.reload();
+  /* 清掉图片 / 背景 / 音乐缓存 */
+  prefixes.forEach(p => {
+    ['asset_db_v1', 'bg_db', 'music_db', 'music_cover_db'].forEach(suffix => {
+      try { indexedDB.deleteDatabase(p + suffix); } catch (_) {}
+    });
+  });
+  try { showToast('已格式化，正在刷新…'); } catch (_) {}
+  setTimeout(() => location.reload(), 500);
 }
 
 /* ---------- 存储与缓存管理 ---------- */
@@ -38720,7 +39273,7 @@ function storageKeyLabel(k) {
   map[LS.meituan] = '美团外卖';
   if (map[k]) return map[k];
   const g = DATA_GROUPS.find(x => x.keys.includes(k));
-  return g ? g.name : k.replace(/^mengnv_/, '');
+  return g ? g.name : k.replace(/^tangtang_/, '');
 }
 function storageBrowserName() {
   const ua = navigator.userAgent || '';
@@ -38878,6 +39431,13 @@ function showStorageManager() {
         <button class="stm-btn primary" id="stmExportAll">导出全部</button>
         <button class="stm-btn" id="stmImportAll">导入全部</button>
       </div>
+      <div class="stm-row">
+        <button class="stm-btn" id="stmAutoBackupList">自动备份 / 恢复</button>
+        <button class="stm-btn" id="stmAutoBackupNow">立即备份</button>
+      </div>
+      <div class="set-row"><span class="set-label">自动备份</span><span class="switch" id="stmAutoBackupSwitch"><i></i></span></div>
+      <div class="stm-note" id="stmBackupStatus">自动备份：检查中…</div>
+      <div class="stm-note">当前网址：${escHTML(location.origin)}<br>浏览器只认这一个网址。换域名、http 换 https、换浏览器或清理缓存，都会看不到旧记录；重要记录请导出文件或开云同步。</div>
       <div class="set-row"><span class="set-label">单个 App</span>
         <select class="set-input sel" id="stmGroup">${DATA_GROUPS.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}</select>
       </div>
@@ -38928,6 +39488,25 @@ function showStorageManager() {
   document.getElementById('stmExportOne').onclick = () => exportGroupData(document.getElementById('stmGroup').value);
   document.getElementById('stmImportOne').onclick = () => importDataFile(document.getElementById('stmGroup').value);
   document.getElementById('stmPersistBtn').onclick = requestPersistent;
+  document.getElementById('stmAutoBackupList').onclick = showAutoBackupList;
+  document.getElementById('stmAutoBackupNow').onclick = async () => {
+    showToast('正在备份…');
+    const rec = await backupSnapshot('manual', false);
+    showToast(rec ? '已备份' : '没有可备份的数据');
+    updateBackupStatus();
+  };
+  const abSwitch = document.getElementById('stmAutoBackupSwitch');
+  const abCfg = getBackupCfg();
+  abSwitch.classList.toggle('on', abCfg.enabled);
+  abSwitch.onclick = () => {
+    const c = getBackupCfg();
+    c.enabled = !c.enabled;
+    saveBackupCfg(c);
+    abSwitch.classList.toggle('on', c.enabled);
+    showToast(c.enabled ? '已开启自动备份' : '已关闭自动备份');
+    updateBackupStatus();
+  };
+  updateBackupStatus();
   document.getElementById('stmDiag').onclick = showStorageDiagnostics;
   document.getElementById('stmCounts').onclick = showChatCounts;
   document.getElementById('stmLockBtn').onclick = showLockSettings;
@@ -38940,6 +39519,23 @@ function showStorageManager() {
   document.getElementById('stmClearTime').onclick = showClearByTime;
   updateStorageUsage();
   refreshPersistState();
+}
+async function updateBackupStatus() {
+  const el = document.getElementById('stmBackupStatus');
+  if (!el) return;
+  try {
+    const list = await backupDbAll();
+    list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const cfg = getBackupCfg();
+    if (!list.length) {
+      el.textContent = '自动备份：还没有备份';
+    } else {
+      el.textContent = '自动备份：最近 ' + new Date(list[0].at).toLocaleString() + ' · 共 ' + list.length + ' 份'
+        + (cfg.lastExportAt ? ' · 上次导出文件 ' + new Date(cfg.lastExportAt).toLocaleDateString() : ' · 还没有导出过文件');
+    }
+  } catch (_) {
+    el.textContent = '自动备份：浏览器不支持 IndexedDB';
+  }
 }
 
 /* =========================================================
@@ -39818,15 +40414,28 @@ function endShare(msg) {
 /* =========================================================
    云同步（跨浏览器）
    ========================================================= */
-const SYNC_CFG_KEY = 'mengnv_sync_cfg';
+const SYNC_CFG_KEY = 'tangtang_sync_cfg';
 let syncBusy = false;
 let syncTimer = null;
+function syncDefaultServer() {
+  try {
+    if (typeof qqDefaultServer === 'function') {
+      const s = qqDefaultServer();
+      if (s) return String(s).replace(/\/+$/, '');
+    }
+  } catch (_) {}
+  try {
+    if (location.protocol === 'https:' && location.host) return location.origin + '/mq';
+  } catch (_) {}
+  return '';
+}
 function getSyncCfg() {
+  const def = { server: syncDefaultServer(), code: '', auto: true, noLocal: false, lastAt: 0 };
   try {
     const v = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || '{}');
-    return Object.assign({ server: '', code: '', auto: false, noLocal: false, lastAt: 0 }, v || {});
+    return Object.assign(def, v || {});
   } catch (_) {
-    return { server: '', code: '', auto: false, noLocal: false, lastAt: 0 };
+    return def;
   }
 }
 function saveSyncCfg(cfg) {
@@ -39913,19 +40522,37 @@ async function syncDownload(manual) {
   }
 }
 function clearLocalRecords() {
+  const prefixes = [];
+  [STORE_PREFIX].concat(STORE_ALIASES).forEach(p => {
+    if (p && prefixes.indexOf(p) < 0) prefixes.push(p);
+  });
   try {
-    allMengnvKeys().forEach(k => {
-      if (k === SYNC_CFG_KEY || k === LS.lock) return;
-      try { localStorage.removeItem(k); } catch (_) {}
-    });
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      for (const p of prefixes) {
+        if (k.indexOf(p) === 0) {
+          const tail = k.slice(p.length);
+          if (tail !== 'sync_cfg' && tail !== 'lock' && tail !== 'backup_cfg' && tail !== 'backup_meta') {
+            try { localStorage.removeItem(k); } catch (_) {}
+          }
+          break;
+        }
+      }
+    }
   } catch (_) {}
-  try { indexedDB.deleteDatabase('mengnv_asset_db_v1'); } catch (_) {}
+  prefixes.forEach(p => {
+    ['asset_db_v1', 'backup_db_v1'].forEach(suffix => {
+      try { indexedDB.deleteDatabase(p + suffix); } catch (_) {}
+    });
+  });
+  backupLastHash = '';
 }
 function showCloudSyncSettings() {
   const cfg = getSyncCfg();
   showModal(`<div class="modal-title">云同步</div>
-    <div class="rp-note" style="text-align:left;margin:-4px 0 10px">把记录同步到你自己跑的小服务器（sync-server），换浏览器 / 换手机也能拿回来。</div>
-    <input class="field" id="syncServer" placeholder="http://192.168.1.10:3300" value="${escHTML(cfg.server)}" maxlength="200">
+    <div class="rp-note" style="text-align:left;margin:-4px 0 10px">把记录同步到你自己跑的小服务器（sync-server），换浏览器 / 换手机也能拿回来。服务器地址已经按当前页面自动填好；如果走 Cloudflare 的 /mq 代理，结尾要带 /mq。</div>
+    <input class="field" id="syncServer" placeholder="https://你的域名/mq" value="${escHTML(cfg.server)}" maxlength="200">
     <input class="field" id="syncCode" placeholder="同步码（自己定，例如 mengnv-abc）" value="${escHTML(cfg.code)}" maxlength="80">
     <div class="set-row"><span class="set-label">自动同步</span><span class="switch${cfg.auto ? ' on' : ''}" id="syncAuto"><i></i></span></div>
     <div class="set-row"><span class="set-label">不在本机保存记录</span><span class="switch${cfg.noLocal ? ' on' : ''}" id="syncNoLocal"><i></i></span></div>
@@ -40709,6 +41336,9 @@ initAssetStorage().then(() => {
   if (currentApp === '表情包') renderBq();
   if (wecomTabIs('moments')) renderMoments();
   if (currentApp === '通信' && comState.view === 'chat') renderChat();
+  startAutoBackup().then(() => {
+    setTimeout(maybeOfferLegacyRecovery, 1200);
+  }).catch(() => {});
 });
 
 /* 商城每天 0 点自动更新；错过 0 点则在下次打开时补更新 */
@@ -40860,8 +41490,8 @@ window.addEventListener('pagehide', () => {
     if (payload.assets) {
       importAssetPack(payload.assets).then(() => {
         try { localStorage.removeItem(ASSET_MIGRATED_KEY); } catch (_) {}
-        if (!sessionStorage.getItem('mn_hydrated_once')) {
-          try { sessionStorage.setItem('mn_hydrated_once', '1'); } catch (_) {}
+        if (!sessionStorage.getItem('tt_hydrated_once')) {
+          try { sessionStorage.setItem('tt_hydrated_once', '1'); } catch (_) {}
           location.reload();
         }
       }).catch(() => {});
