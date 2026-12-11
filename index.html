@@ -10988,6 +10988,10 @@ async function biliServerPost(path, body, timeout) {
       signal: controller.signal,
     });
     const text = await res.text();
+    const ct = String(res.headers.get('content-type') || '');
+    if (ct.indexOf('text/html') >= 0 || /^\s*</.test(text)) {
+      throw new Error('接口返回的是网页（HTML），不是 JSON。地址可能少了 /mq，或代理 Worker 没连上后端。');
+    }
     let json = null;
     try { json = JSON.parse(text); } catch (_) {}
     if (!json || json.code !== 0) throw new Error((json && json.message) || '操作失败');
@@ -11006,7 +11010,15 @@ async function biliServerJSON(url, timeout) {
       headers: cookie ? { 'X-Bili-Cookie': cookie } : {},
       signal: controller.signal,
     });
-    return await res.json();
+    const text = await res.text();
+    const ct = String(res.headers.get('content-type') || '');
+    if (ct.indexOf('text/html') >= 0 || /^\s*</.test(text)) {
+      throw new Error('接口返回的是网页（HTML），不是 JSON。地址可能少了 /mq，或代理 Worker 没连上后端。');
+    }
+    let json = null;
+    try { json = JSON.parse(text); }
+    catch (_) { throw new Error('接口返回格式不对：' + String(text || '').slice(0, 80)); }
+    return json;
   } finally {
     clearTimeout(timer);
   }
@@ -19294,8 +19306,8 @@ async function qqPing(base) {
       try { j = JSON.parse(text); } catch (_) {}
       /* 必须是真正的接口 JSON，不能是静态网页回退的 index.html。
          否则 Cloudflare Pages 上没配 /mq 时也会误判成「连上了」。 */
-      if (j && (j.ok === true || j.code === 200 || (j.data && j.data.channels))) return true;
-      if (j && typeof j.code !== 'undefined') return true;
+      if (j && j.service === 'qqmusic-bili-local') return true;
+      if (j && j.code === 200 && j.data && (j.data.channels || j.data.unikey)) return true;
     } catch (_) {
       clearTimeout(timer);
     }
@@ -29035,15 +29047,49 @@ async function startBiliLogin() {
     box.innerHTML = '<div class="qq-qr-loading">地址被浏览器拦截</div>';
     return;
   }
-  if (status) status.textContent = '正在连接 ' + base + ' …';
+  /* 先试原地址；如果原地址没结果，再试 /mq；如果原地址本来就带 /mq，则反过来试根地址。
+     这样无论用户填的是 https://xxx.workers.dev 还是 https://xxx.workers.dev/mq 都能自动找到正确入口。 */
+  const bases = [];
+  const addBase = (v) => {
+    const s = String(v || '').replace(/\/+$/, '');
+    if (s && bases.indexOf(s) < 0) bases.push(s);
+  };
+  addBase(base);
+  if (/\/mq$/i.test(base)) addBase(base.replace(/\/mq$/i, ''));
+  else addBase(base + '/mq');
+  let okBase = '';
+  let j = null;
+  let lastErr = null;
+  for (const b of bases) {
+    try {
+      if (status) status.textContent = '正在连接 ' + b + ' …';
+      const r = await biliServerJSON(b + '/bili/qr', 15000);
+      if (r && r.data && r.data.qrcode_key && r.qrimg) { okBase = b; j = r; break; }
+      lastErr = new Error((r && r.message) || '二维码生成失败');
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!j) {
+    if (status) status.textContent = '连接失败：' + (lastErr && lastErr.message ? lastErr.message : '请检查 B站接口地址');
+    box.innerHTML = '<div class="qq-qr-loading">二维码加载失败</div>';
+    return;
+  }
   try {
-    const j = await biliServerJSON(base + '/bili/qr', 15000);
-    const key = j && j.data && j.data.qrcode_key;
-    const img = j && j.qrimg;
-    if (!key || !img) throw new Error((j && j.message) || '二维码生成失败');
+    const key = j.data.qrcode_key;
+    const img = j.qrimg;
+    if (okBase !== base) {
+      let auth = storeGet(LS.biliAuth, {});
+      if (!auth || typeof auth !== 'object') auth = {};
+      auth.server = okBase;
+      storeSet(LS.biliAuth, auth);
+      if (/\/mq$/i.test(okBase)) saveApiBaseOverride(okBase);
+      const inp = document.getElementById('biliLoginServerInput');
+      if (inp) inp.value = okBase;
+    }
     box.innerHTML = `<img src="${img}" alt="B站登录二维码">`;
     if (status) status.textContent = '请用哔哩哔哩 App 扫描二维码';
-    biliLoginPoll(base, key);
+    biliLoginPoll(okBase, key);
   } catch (e) {
     if (status) status.textContent = '连接失败：' + (e && e.message ? e.message : '请检查 B站接口地址');
     box.innerHTML = '<div class="qq-qr-loading">二维码加载失败</div>';
