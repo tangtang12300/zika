@@ -1,0 +1,46 @@
+/* 梦女小手机 · 后台通知 Service Worker
+   只负责在网页切到后台/锁屏时显示系统通知。
+   真正的消息、朋友圈、评论逻辑仍然在网页里运行。 */
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()); });
+
+self.addEventListener('message', event => {
+  const d = event.data || {};
+  if (d.type !== 'notify') return;
+  const title = String(d.title || '梦女小手机');
+  const body = String(d.body || '');
+  const options = {
+    body,
+    tag: d.tag || 'mengnv',
+    renotify: false,
+    data: { url: d.url || './' },
+  };
+  if (d.icon) options.icon = d.icon;
+  event.waitUntil(self.registration.showNotification(title, options).catch(() => {}));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if ('focus' in c) return c.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+    })
+  );
+});
+
+/* 有 fetch 处理器的 Service Worker 才满足「安装到桌面」的条件。
+   这里用网络优先，不缓存大文件，避免更新后一直看到旧页面。 */
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  try {
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin) return;
+  } catch (_) { return; }
+  event.respondWith(fetch(req).catch(() => new Response('', { status: 504, statusText: 'Offline' })));
+});
