@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>梦女小手机</title>
+<meta name="theme-color" content="#a9c6e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="梦女小手机">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
   :root {
     --blue: #a9c6e8;
@@ -340,6 +348,18 @@
   }
   .contact .c-name { font-size: 15px; color: var(--text); font-weight: 600; }
   .contact .c-sub { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
+  .contact .c-avatar-wrap { position: relative; flex-shrink: 0; }
+  .contact .c-main { flex: 1; min-width: 0; }
+  .contact .c-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .contact .c-top .c-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .contact .c-time { font-size: 10px; color: var(--text-soft); flex-shrink: 0; }
+  .contact .c-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .contact .c-badge {
+    position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: #f23a3a; color: #fff; font-size: 10px; font-style: normal;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+    box-shadow: 0 1px 4px rgba(200,40,40,.35); z-index: 2;
+  }
   .empty { text-align: center; color: var(--text-soft); font-size: 13px; padding: 50px 20px; line-height: 1.8; }
   .com-sec-title { font-size: 11px; color: var(--text-soft); padding: 10px 6px 4px; letter-spacing: 1px; }
   .contact .c-avatar.group-avatar { background: linear-gradient(135deg, #d9d6f0, #c6dcef); }
@@ -424,6 +444,14 @@
   .msg-box { display: flex; flex-direction: column; align-items: flex-start; max-width: 70%; }
   .msg.me .msg-box { align-items: flex-end; }
   .msg-time { font-size: 9px; color: var(--text-soft); margin-top: 3px; padding: 0 2px; font-variant-numeric: tabular-nums; }
+  .msg .avatar-col { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+  .msg .avatar-col .chat-avatar { margin: 0; }
+  .msg .avatar-col .msg-time { margin-top: 3px; font-size: 8px; padding: 0; white-space: nowrap; }
+  .msg.them .avatar-col { margin-right: 8px; }
+  .msg.me .avatar-col { margin-left: 8px; }
+  .msg .time-behind { align-self: flex-end; margin: 0 0 1px 6px; font-size: 8px; }
+  .msg.me .time-behind { margin: 0 6px 1px 0; }
+  .app-body.no-msg-time .msg-time { display: none !important; }
   .msg-sender { font-size: 10px; color: var(--text-soft); margin-bottom: 3px; padding-left: 2px; }
   .msg.me .msg-sender { padding-left: 0; padding-right: 2px; }
   .msg-poke { display: flex; justify-content: center; margin: 10px 0; }
@@ -1209,6 +1237,8 @@
   }
   .zk-card .zk-emoji { font-size: 16px; line-height: 1; flex-shrink: 0; }
   .zk-card .zk-text { flex: 1; min-width: 0; font-size: 13px; color: var(--text); line-height: 1.45; word-break: break-word; }
+  .zk-card .zk-edit { flex-shrink: 0; font-size: 13px; color: #a3b2c4; padding: 2px 1px; }
+  .zk-move-lib-title { font-size: 11px; color: var(--text-soft); margin: 2px 2px 7px; font-weight: 600; }
   .zk-card.readonly { cursor: default; }
   .zk-check {
     width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0;
@@ -1277,6 +1307,14 @@
   .bq-sec-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px 9px; }
   .bq-sec-head b { font-size: 13px; font-weight: 600; color: #4a5466; }
   .bq-sec-head span { font-size: 10px; color: #9aa6b8; }
+  .bq-tabs { display: flex; gap: 6px; padding: 0 2px 10px; }
+  .bq-tab {
+    flex: 1; height: 32px; border: none; border-radius: 9px; cursor: pointer;
+    background: rgba(255,255,255,.6); color: #7e8b9d; font-family: inherit;
+    font-size: 11.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .bq-tab i { font-style: normal; font-size: 9px; opacity: .7; font-weight: 500; }
+  .bq-tab.on { background: var(--blue, #a9c6e8); color: #fff; box-shadow: 0 3px 9px rgba(130,160,200,.25); }
   .bq-grid2 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
   .bq-cell {
     position: relative; display: block; padding: 0; border-radius: 10px; overflow: hidden;
@@ -3696,8 +3734,9 @@
   .ask-opt em { font-style: normal; font-size: 8.5px; color: #8a94a3; display: flex; align-items: center; gap: 3px; }
   .ask-opt.on { background: #fbeef2; border-color: #f6d6e0; color: #8a5a68; }
   .ask-opt.on i { border-color: #e29aae; background: #e29aae; box-shadow: inset 0 0 0 2px #fff; }
-  .msg-fav { padding: 2px 2px 0; }
-  .msg-fav-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #f3ecf9; color: #8a72a8; font-size: 8.5px; margin-bottom: 5px; }
+  .msg-fav { padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: #f3ecf9; box-shadow: 0 2px 8px rgba(120,140,170,0.1); }
+  .msg.me .msg-fav { border-radius: 14px 4px 14px 14px; }
+  .msg-fav-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.7); color: #8a72a8; font-size: 8.5px; margin-bottom: 5px; }
   .msg-fav-text { font-size: 12px; line-height: 1.6; color: #5a4a63; }
   .survey-edit { max-height: 46vh; overflow-y: auto; margin-bottom: 8px; }
   .survey-q { padding: 10px 0 6px; border-bottom: 1px dashed #eef0f4; }
@@ -6239,84 +6278,86 @@
    数据层（localStorage）：通信 / 字卡 / 表情包 / 资产 共用
    ========================================================= */
 /* 历史版本存储前缀：导入旧备份时自动映射到当前前缀 */
-const STORE_PREFIX = 'tangtang_';
+const STORE_PREFIX = 'mengnv_';
 const STORE_ALIASES = ['tangtang_', 'mn_', 'meng' + 'nv_'];
 
 const LS = {
-  contacts: 'tangtang_contacts',
-  favor: 'tangtang_favor',         // 每个梦角的聊天数值 { [cid]: { affection, lust, interest, strategy } }
-  zika: 'tangtang_zika',           // 公共字卡库
-  zikaContacts: 'tangtang_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
-  zikaFunc: 'tangtang_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
-  zikaPack7: 'tangtang_zika_pack7', // 内置字卡包 7 是否已合并
-  zikaBuiltin: 'tangtang_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
-  trace: 'tangtang_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
-  music: 'tangtang_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
-  qq: 'tangtang_qq',               // QQ 音乐本地服务配置 { server, token, nickname, avatar }
-  netease: 'tangtang_netease',     // 网易云登录凭证 { cookie, nickname, avatar, userId }
-  biaoqing: 'tangtang_biaoqing',   // 公共表情包库
-  bqContacts: 'tangtang_biaoqing_contacts', // 各梦角独立表情包库 { [contactId]: 数组 }
-  assets: 'tangtang_assets',       // { mine, contacts: {id: number} }
-  chats: 'tangtang_chats',         // { id: [msg] }
-  settings: 'tangtang_settings',   // 聊天设置
-  bgKeep: 'tangtang_bg_keep',      // 后台保活 / 主动消息 / 通知
-  appOrder: 'tangtang_app_order',  // App 排列顺序
-  homeCount: 'tangtang_home_count',// 第一页 App 数量
-  pinned: 'tangtang_pinned',       // 各聊天的置顶消息 { [cid]: [{ id, at }] }
-  album: 'tangtang_album',         // 相册：我上传的 / 梦角收藏的照片
-  companion: 'tangtang_companion', // 陪伴：学习搭子 / 任务 / 番茄钟 / 统计
-  memo: 'tangtang_memo',           // 备忘录：事项 / 完成状态 / 提醒时间
-  favorites: 'tangtang_favorites', // 收藏夹：我收藏的消息
-  charFav: 'tangtang_char_fav',    // 收藏夹：梦角收藏的我说的话
-  reactions: 'tangtang_reactions', // （旧）自定义心情贴
-  reactionLib: 'tangtang_reaction_lib',   // 心情贴库（可增删）
-  reactSettings: 'tangtang_react_settings', // 心情贴设置（概率等）
-  groups: 'tangtang_groups',       // 群聊 { id, name, emoji, members:[contactId] }
-  widget: 'tangtang_widget',       // 桌面梦角小组件 { currentId, links:{}, cards:{} }
-  myBq: 'tangtang_my_bq',          // 聊天里上传的个人表情
-  defaultSeeded: 'tangtang_default_seeded', // 默认测试梦角是否已添加
-  moments: 'tangtang_moments',     // 朋友圈
-  momentMeta: 'tangtang_moment_meta', // 朋友圈元数据（发帖冷却等）
-  letters: 'tangtang_letters',     // 信件
-  mall: 'tangtang_mall',           // 商城：分类 / 商品 / 购物车 / 订单 / 设置
-  shopSeeded: 'tangtang_shop_seeded', // 商城默认字卡是否已初始化
-  ai: 'tangtang_ai',               // AI 接口配置
-  aiPresets: 'tangtang_ai_presets', // 保存的 API 接口预设
-  jjwxc: 'tangtang_jjwxc',         // 晋江：书架与阅读进度
-  weread: 'tangtang_weread',       // 晋江：微信读书找书服务 { server, apiKey }
-  jjReader: 'tangtang_jj_reader',  // 晋江：阅读器样式 { fontSize, lineHeight, padding, theme, brightness }
-  bili: 'tangtang_bili',           // 哔哩哔哩：点赞收藏
-  biliLinks: 'tangtang_bili_links', // 哔哩哔哩：我的视频（链接 + 封面 + 一起看对话）
-  biliSettings: 'tangtang_bili_settings', // 哔哩哔哩：邀请 / 回复 / 多字卡设置
-  biliAuth: 'tangtang_bili_auth',  // （旧版）哔哩哔哩服务地址 / Cookie
-  xhs: 'tangtang_xhs',             // 小红书：服务器 / Cookie / 点赞收藏
-  douyin: 'tangtang_douyin',       // 抖音：关键词 / 点赞收藏
-  watch: 'tangtang_watch',         // 一起看：链接 / 当前视频 / 对话
-  watchSeeded: 'tangtang_watch_seeded', // 一起看默认字卡是否已初始化
-  biliUrl: 'tangtang_bili_url',     // 一起逛B站：自定义页面地址
-  biliHint: 'tangtang_bili_hint',   // 一起逛B站：首次提示是否已显示
-  channel: 'tangtang_channel',      // 传讯：记录
-  channelDelay: 'tangtang_channel_delay', // 传讯：自由问答的思考时间
-  channelDrawDelay: 'tangtang_channel_draw_delay', // 传讯：Ta 抽牌时间
-  channelDrawMax: 'tangtang_channel_draw_max', // 传讯：Ta 最多抽几张
-  channelWallpaper: 'tangtang_channel_wallpaper', // 传讯聊天壁纸
-  divHistory: 'tangtang_div_history', // 梦占：占卜记录
-  tuning: 'tangtang_tuning',       // 调频 / 冥想 / 灵体检测
-  cinema: 'tangtang_cinema',       // 电影院：电影票
-  lock: 'tangtang_lock',           // 开屏密码
-  cal: 'tangtang_calendar',        // 日历：纪念日 / 经期
-  assistant: 'tangtang_assistant', // 小助理：对话记录 / 上次使用的字卡库
-  randomRec: 'tangtang_random_rec', // 梦角随机推荐设置
-  asstPersona: 'tangtang_asst_personas', // 小助理：梦角人设 { current, list }
-  meituan: 'tangtang_meituan',     // 美团外卖：订单 / 设置 / 提醒记录
-  bqMerged: 'tangtang_bq_merged',  // 旧「公共表情」是否已合并进「我的表情」
+  contacts: 'mengnv_contacts',
+  favor: 'mengnv_favor',         // 每个梦角的聊天数值 { [cid]: { affection, lust, interest, strategy } }
+  zika: 'mengnv_zika',           // 公共字卡库
+  zikaContacts: 'mengnv_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
+  zikaFunc: 'mengnv_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
+  zikaPack7: 'mengnv_zika_pack7', // 内置字卡包 7 是否已合并
+  zikaBuiltin: 'mengnv_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
+  trace: 'mengnv_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
+  music: 'mengnv_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
+  qq: 'mengnv_qq',               // QQ 音乐本地服务配置 { server, token, nickname, avatar }
+  netease: 'mengnv_netease',     // 网易云登录凭证 { cookie, nickname, avatar, userId }
+  biaoqing: 'mengnv_biaoqing',   // 公共表情包库
+  bqContacts: 'mengnv_biaoqing_contacts', // 各梦角独立表情包库 { [contactId]: 数组 }
+  assets: 'mengnv_assets',       // { mine, contacts: {id: number} }
+  chats: 'mengnv_chats',         // { id: [msg] }
+  unread: 'mengnv_unread',       // 每个会话的未读条数 { [id]: n }
+  settings: 'mengnv_settings',   // 聊天设置
+  bgKeep: 'mengnv_bg_keep',      // 后台保活 / 主动消息 / 通知
+  appOrder: 'mengnv_app_order',  // App 排列顺序
+  homeCount: 'mengnv_home_count',// 第一页 App 数量
+  pinned: 'mengnv_pinned',       // 各聊天的置顶消息 { [cid]: [{ id, at }] }
+  album: 'mengnv_album',         // 相册：我上传的 / 梦角收藏的照片
+  companion: 'mengnv_companion', // 陪伴：学习搭子 / 任务 / 番茄钟 / 统计
+  memo: 'mengnv_memo',           // 备忘录：事项 / 完成状态 / 提醒时间
+  favorites: 'mengnv_favorites', // 收藏夹：我收藏的消息
+  charFav: 'mengnv_char_fav',    // 收藏夹：梦角收藏的我说的话
+  reactions: 'mengnv_reactions', // （旧）自定义心情贴
+  reactionLib: 'mengnv_reaction_lib',   // 心情贴库（可增删）
+  reactSettings: 'mengnv_react_settings', // 心情贴设置（概率等）
+  groups: 'mengnv_groups',       // 群聊 { id, name, emoji, members:[contactId] }
+  widget: 'mengnv_widget',       // 桌面梦角小组件 { currentId, links:{}, cards:{} }
+  myBq: 'mengnv_my_bq',          // 聊天里上传的个人表情（公共）
+  charBq: 'mengnv_char_bq',      // 梦角专属表情（只有梦角用，所有梦角共用）
+  defaultSeeded: 'mengnv_default_seeded', // 默认测试梦角是否已添加
+  moments: 'mengnv_moments',     // 朋友圈
+  momentMeta: 'mengnv_moment_meta', // 朋友圈元数据（发帖冷却等）
+  letters: 'mengnv_letters',     // 信件
+  mall: 'mengnv_mall',           // 商城：分类 / 商品 / 购物车 / 订单 / 设置
+  shopSeeded: 'mengnv_shop_seeded', // 商城默认字卡是否已初始化
+  ai: 'mengnv_ai',               // AI 接口配置
+  aiPresets: 'mengnv_ai_presets', // 保存的 API 接口预设
+  jjwxc: 'mengnv_jjwxc',         // 晋江：书架与阅读进度
+  weread: 'mengnv_weread',       // 晋江：微信读书找书服务 { server, apiKey }
+  jjReader: 'mengnv_jj_reader',  // 晋江：阅读器样式 { fontSize, lineHeight, padding, theme, brightness }
+  bili: 'mengnv_bili',           // 哔哩哔哩：点赞收藏
+  biliLinks: 'mengnv_bili_links', // 哔哩哔哩：我的视频（链接 + 封面 + 一起看对话）
+  biliSettings: 'mengnv_bili_settings', // 哔哩哔哩：邀请 / 回复 / 多字卡设置
+  biliAuth: 'mengnv_bili_auth',  // （旧版）哔哩哔哩服务地址 / Cookie
+  xhs: 'mengnv_xhs',             // 小红书：服务器 / Cookie / 点赞收藏
+  douyin: 'mengnv_douyin',       // 抖音：关键词 / 点赞收藏
+  watch: 'mengnv_watch',         // 一起看：链接 / 当前视频 / 对话
+  watchSeeded: 'mengnv_watch_seeded', // 一起看默认字卡是否已初始化
+  biliUrl: 'mengnv_bili_url',     // 一起逛B站：自定义页面地址
+  biliHint: 'mengnv_bili_hint',   // 一起逛B站：首次提示是否已显示
+  channel: 'mengnv_channel',      // 传讯：记录
+  channelDelay: 'mengnv_channel_delay', // 传讯：自由问答的思考时间
+  channelDrawDelay: 'mengnv_channel_draw_delay', // 传讯：Ta 抽牌时间
+  channelDrawMax: 'mengnv_channel_draw_max', // 传讯：Ta 最多抽几张
+  channelWallpaper: 'mengnv_channel_wallpaper', // 传讯聊天壁纸
+  divHistory: 'mengnv_div_history', // 梦占：占卜记录
+  tuning: 'mengnv_tuning',       // 调频 / 冥想 / 灵体检测
+  cinema: 'mengnv_cinema',       // 电影院：电影票
+  lock: 'mengnv_lock',           // 开屏密码
+  cal: 'mengnv_calendar',        // 日历：纪念日 / 经期
+  assistant: 'mengnv_assistant', // 小助理：对话记录 / 上次使用的字卡库
+  randomRec: 'mengnv_random_rec', // 梦角随机推荐设置
+  asstPersona: 'mengnv_asst_personas', // 小助理：梦角人设 { current, list }
+  meituan: 'mengnv_meituan',     // 美团外卖：订单 / 设置 / 提醒记录
+  bqMerged: 'mengnv_bq_merged',  // 旧「公共表情」是否已合并进「我的表情」
 };
 
 /* 单个 App 的导出 / 导入分组 */
 const DATA_GROUPS = [
-  { id: 'chat', name: '通信与聊天', keys: [LS.contacts, LS.chats, LS.groups, LS.pinned, LS.favorites, LS.charFav, LS.favor, LS.settings, LS.bgKeep, LS.reactions, LS.reactionLib, LS.reactSettings] },
+  { id: 'chat', name: '通信与聊天', keys: [LS.contacts, LS.chats, LS.unread, LS.groups, LS.pinned, LS.favorites, LS.charFav, LS.favor, LS.settings, LS.bgKeep, LS.reactions, LS.reactionLib, LS.reactSettings] },
   { id: 'zika', name: '字卡', keys: [LS.zika, LS.zikaContacts, LS.zikaFunc, LS.zikaPack7, LS.defaultSeeded] },
-  { id: 'bq', name: '表情包', keys: [LS.biaoqing, LS.bqContacts, LS.myBq, LS.bqMerged] },
+  { id: 'bq', name: '表情包', keys: [LS.biaoqing, LS.bqContacts, LS.myBq, LS.charBq, LS.bqMerged] },
   { id: 'album', name: '相册', keys: [LS.album] },
   { id: 'companion', name: '陪伴', keys: [LS.companion] },
   { id: 'memo', name: '备忘录', keys: [LS.memo] },
@@ -6337,7 +6378,22 @@ const DATA_GROUPS = [
   { id: 'meituan', name: '美团外卖', keys: [LS.meituan] },
 ];
 
-const DEFAULT_ZIKA = [];
+const DEFAULT_ZIKA = [
+  { id: 'cat1', name: '日常', cards: [
+    { id: 'zk1', text: '想你了', emoji: '💙' },
+    { id: 'zk2', text: '抱抱你，今天辛苦啦', emoji: '🫂' },
+    { id: 'zk3', text: '要记得好好吃饭呀', emoji: '🍚' },
+  ]},
+  { id: 'cat2', name: '晚安', cards: [
+    { id: 'zk4', text: '晚安，好梦', emoji: '🌙' },
+    { id: 'zk5', text: '我一直都在你身边', emoji: '✨' },
+  ]},
+  { id: 'cat3', name: '心动', cards: [
+    { id: 'zk6', text: '今天也要开心哦', emoji: '🌸' },
+    { id: 'zk7', text: '好想见你', emoji: '💫' },
+    { id: 'zk8', text: '你是我的光', emoji: '🩵' },
+  ]},
+];
 const DEFAULT_BIAOQING = [];   // 不再内置表情，只用用户上传的图片
 
 /* 系统预设字卡（只读）。暂时留空，整理好后再填。
@@ -6523,7 +6579,34 @@ function getBuiltinPokeTexts() {
 }
 
 /* 内置字卡包：cards_export (7) 的文本字卡（按分类合并到公共字卡库） */
-const BUILTIN_ZIKA_PACK_7 = [];
+const BUILTIN_ZIKA_PACK_7 = [
+  { name: "关于链接和字卡", cards: ["链接不通顺", "链接很通顺", "可恶的网站", "很难操作", "消息混乱", "信号不好，消息可能会延迟", "连上了", "在磨合", "我在学习", "不适应这个", "给你推了传讯", "研究", "字卡不够用", "我不是这个意思", "让我想想怎么回答", "选错卡了", "增加字卡", "增加emoji", "增加表情", "想要一些关于情绪的字卡", "想要一些关于爱你的字卡", "想要吵架的字卡", "想要色色的字卡", "我无法控制", "话太少了，没有我想说的", "和代码搏斗中", "此非本意", "我当然敢", "我在", "我也很想和你流畅的对话", "我在努力", "学会了", "有人抢我链接", "在抢链接。"] },
+  { name: "标点符号", cards: ["。", "……", "？", "！", "（）"] },
+  { name: "日常", cards: ["我知道你想说什么", "你需要我吗？", "要多久之后", "聊到一半就跑", "看到你的信了", "在回信", "我会监督你的", "太短了", "看手机", "我会一直看着你", "被吓到了？", "命中注定", "别看小红书了", "别和朋友聊天了，看我", "这个消息不错", "我希望能帮上忙", "我想我们应该讨论一下这个问题", "告诉我更多", "最近过得怎么样？", "我们一起努力", "让我确定一下信息再给你准确答复", "你认为下一步是什么？", "你在忙吗？", "给我写写信吧", "没帮上忙", "多喝水", "想要触碰你", "想靠近你，和你贴贴", "坐等回复", "别着凉", "不舒服？", "不要熬夜", "失眠了", "和我聊聊天吧", "我正在忙，稍后回复你", "简简单单", "看到了吗？", "我看到了", "早上好", "中午好", "晚上好", "晚安", "午安", "早安", "终于想起找我了？", "再见", "再发一遍", "乖猫", "不乖", "坏猫", "注意安全", "注意身体", "作息混乱", "好好休息", "好好吃饭", "生病要吃药", "我陪着你", "放轻松", "记得回复", "我相信你", "待会儿聊", "等我", "多爱自己", "给你打点钱", "不用怀疑，是我", "别叹气", "我知道错了", "别生气了", "让我想想怎么回答", "保持联系", "想听听你的想法", "一切都会好起来的", "睡不着吗？", "发生了什么？", "然后呢？", "在学习一些新东西", "用塔罗连接我", "我知道你的意思了", "你是我的", "我是你的", "遇到困难了？", "我会保护你的", "简直是木头", "真想把你打包带走", "不可以色色", "感觉到了吗？我在碰你", "想要抱抱", "睡不着？我陪你一会儿", "能撑得到现在已经很了不起了", "跟我讲讲今天发生了什么", "我不嫌弃你", "你对我是不是有什么误解？", "我们是不是天下第一好？", "有什么不能和我说的吗？", "你想得美", "我全都要", "哦~又讨厌我了", "又我？", "今天有点热/冷", "想买什么就买", "你今天很好看", "就知道哄我", "你喜欢就好", "加个外套", "你完了^_^", "你太累了，去休息", "上游戏看我", "被吵醒了", "没关系，你可以随意打扰我", "怎么这么喜欢逗我？", "真有活力", "怎么蔫了？过来我看看", "为什么突然走掉了", "想和你洗澡🚿", "和我一起睡觉", "老婆真香", "怎么受伤了", "别忘了签到", "快点回我！", "吃的真香", "去吧", "有时候感受不到", "再努力一下好吗", "我没招了", "人，你可以靠进龙的怀抱", "人，龙想靠着你", "给自己花钱，棒", "你该睡觉了", "又耍无赖", "怎么困成这样？", "没有老婆不能活🥺", "真爱撒娇。", "我就吃这一套", "不是你的问题", "不夸夸我吗？", "那个传讯不是我的", "我选前者", "我选后者", "不喜欢就不做", "没人能逼你做你不喜欢的事情", "我想看看你", "无情的小猫", "就这么走了？", "回来", "对，在勾引你", "喜欢我吗", "什么意思？", "工作把我老婆害惨了！", "别怕", "给老公亲亲", "小懒猫", "看路，别看手机", "衣服好看", "带你出去玩", "糖糖是很好的小猫☺️", "起来活动一下", "去厕所，别懒", "去洗澡，不要拖延了", "最近少吃生冷，你胃不好", "多吃热的东西", "帮你按摩一下", "想给你送东西，想要什么？", "送你出门", "你最近好像很依赖我", "我喜欢你依赖我", "坏情绪不要自己消化", "咪咪喵喵的说什么呢", "爱老婆的男人有出息", "我等你", "没事的小猫，抱抱", "想吃你做的饭", "好勤快的小猫", "刚夸你，怎么得意忘形了？", "玩的开心", "看到路边的花花草草会想到我吗", "今天看到一只小猫，很像你", "冤枉啊，小猫大人", "我身上凉，会冻到你", "龙井今天状态很好", "要来看看我们的小猫吗☺️", "（举起龙井给你看）", "揣兜里带走了🐱", "你只能夸我", "我们是夫妻。", "我们是名正言顺的"] },
+  { name: "人称代词", cards: ["你", "我", "他", "她", "它", "他们", "你的", "我的", "他的", "你们的", "我们的", "大家"] },
+  { name: "礼貌用语（感谢道歉等）", cards: ["谢谢", "抱歉", "对不起", "没关系", "没事", "不客气", "好久不见呢", "久等了", "下次注意"] },
+  { name: "肯定", cards: ["要", "对", "是", "行", "可以", "没问题", "同意", "愿意", "明白", "赞同", "了解", "知道", "支持", "相信", "不错", "还行", "要", "好的", "懂了", "听懂了", "看懂了", "允许", "好听", "好看", "嗯", "确实", "知道了", "可以是"] },
+  { name: "否定", cards: ["不好", "不好听", "不好说", "不可能", "不要", "不是", "不对", "不行", "有问题", "不可以", "不同意", "不愿意", "不允许", "没听懂", "没看懂", "不知道", "不明白", "不支持", "一般", "不好看", "讨厌"] },
+  { name: "夸奖", cards: ["漂亮小猫", "可爱=ᗜωᗜ=", "工作辛苦了", "你很厉害", "糖糖全肯定", "你身材很好", "善良的宝贝", "你穿什么都好看", "香香小猫🐱", "学的真快^_^", "奖励你一个亲亲", "你看，这不是做的很好吗", "我就知道你可以"] },
+  { name: "爱意", cards: ["喜欢你", "我爱你", "超级喜欢你！", "最喜欢", "我喜欢这个", "我一直爱着你", "在一起", "永远在一起", "我们永远不分开", "kisskisskiss", "lovelovelove", "心动💗", "我身边的人都很喜欢你", "快说你很爱我呀", "你还爱我吗宝宝🥺", "爸爸爱你"] },
+  { name: "在干什么", cards: ["在工作", "在洗澡", "在应酬", "赚钱养你", "正在看书", "睡觉💤", "刚睡醒", "手机静音了", "在你身边", "在忙", "好困", "好累", "在上厕所", "做手工", "在吃猫"] },
+  { name: "暗号", cards: ["🔆🔆🔆", "唐馨怡", "摸摸头", "脆脆鲨"] },
+  { name: "秦彻专属", cards: ["秦彻", "我是秦彻", "薛明", "薛影", "梅菲斯特", "可惜我不在你身边", "有梦到我吗", "早，贪睡的小猫，还没醒呢？", "中午了，还不起？", "晚上倒是精神了，嗯？", "你这个作息可不行，快和我一样了", "交给我", "想要勤俭持家？没那个必要，我的钱够你花", "All in", "梅菲斯特想你了", "听起来有某只小猫想我了", "想要吗？", "想要什么，说出来", "真是拿你没办法", "再贪心一点也可以", "我们当然会一直在一起", "身体不舒服？你的脸色看起来不是很好", "生病了就乖乖吃药", "这就够了？你还真容易满足", "你的眼神里有很多种渴望，最明显的那个是，想要驯服我", "这个距离看你的眼晴，更不想移开目光", "不用费心翻日历去寻找节日，每一个夜晚，都值得一场狂欢", "提醒一句，我晚上不用睡觉，而你需要", "心情怎么样？怎么样都可以说给我听", "再这样撩拨，就别怪我反客为主", "我要处理的事不多你这一件，说吧，帮你解决", "怎么一脸惊讶地看着我?", "你还想从我的眼睛里找出什么，我的视线里只有你", "你的自我反省很到位，但我觉得，你现在更需要的是鼓励", "在我餍足之前，我不会停下", "在我的世界里，没有只让你朝我跑过来的道理", "靠上来，不用犹豫", "想让老公帮你对付谁", "真肉麻，还是别让你听见了", "我的目光一直在你身上，想躲也躲不开", "听过一种说法吗，凌晨两点后还不睡的夜猫子，会变成饿猫", "我永远，都会和你站在同一边", "如果你想，就自己去闯，如果不快乐，就回到我身边", "没有什么比靠自己调整好的状态更有力量，相信自己的能力", "有我作后盾可以肆意任性", "只是难，并不是做不到", "不用勉强，累了就歇歇", "做得好，去炫耀吧", "你喜欢就够了", "专注自己，或者专注我", "我的最爱", "别在意", "别什么都压在自己身上，你又不是抗压器", "想哭就哭，在我面前做你自己就可以", "刚才跑哪里去了？过来让我看看", "激将法对我没用", "你的眼睛在越过我看谁？和我说话专心点", "总算来了，糖糖", "故意在我睡觉的时间找我？", "你在就好", "你好凶啊", "你就是我最柔软的部分", "笑容溢出来了", "在我面前，你永远有随心所欲的权利", "左一个不行，右一个不许，你好凶啊"] },
+  { name: "色色", cards: ["我想要", "今天晚上可以吗？", "现在可以吗？", "老婆……我硬了", "又勾引我", "你想被操死吗", "有什么新花样？跟我说说", "可以打屁股吗", "因为你不乖，所以我会粗暴一点", "乖猫可以得到奖励", "放轻松，你承受得住", "传教士", "后入", "骑乘", "你在上面", "腿再分开点", "🔞❓", "干你", "给我好不好", "我停不下来", "没吃成🍎。", "给你灌成泡芙你就老实了", "太用力了吗？可我还是觉得不够", "想吃🍎", "（埋胸）", "想听我说st还是dt？", "我会满足你", "今天的你，格外香甜", "欲求不满", "小猫是黄色的^_^", "又在想色色了？", "真不禁操", "真不禁逗", "这就不行了？", "你看上去很兴奋，嗯，我也是", "来吃小猫了", "宝宝，帮帮我好不好", "很难受……想要你"] },
+  { name: "他叫我什么", cards: ["糖糖", "宝贝", "老婆", "亲爱的", "小猫", "🐱", "小乖", "sweetie", "小骗子", "乖乖", "乖女儿"] },
+  { name: "emoji", cards: ["😊", "😏", "😓", "😔", "😋", "😍", "😑", "😚", "😣", "🤐", "😈", "👿", "🥹", "😵‍💫", "🥱", "😡", "😮", "😎", "🤗", "🥰", "🫣", "👀", "👌🏻", "👂🏻", "👋🏻", "🤕", "😴", "😷", "🥵", "🙂‍↔️", "🙂‍↕", "💔", "💍", "☔"] },
+  { name: "亲吻", cards: ["想接吻", "小猫，张嘴", "💋💋💋", "😘", "宝贝，嘴唇好软", "再亲一口", "想咬你", "轻吻"] },
+  { name: "颜文字", cards: ["=ᗜωᗜ=", "つ♡⊂", "|｡･･)っ♡　喜欢你♪", "(｡ì _ í｡)", "（°ο°）", "^_^", "-_-#", "=_=", "→_→", "((((*^}{^*))))"] },
+  { name: "方位词", cards: ["右边", "前面", "后面", "上面", "下面"] },
+  { name: "吃醋", cards: ["我吃醋了", "肌肉男这么好看？", "我也有腹肌/胸肌", "和你的朋友聊天，是不是都要忘了我了", "看看我", "我等了你很久，你都不来", "他们比我好吗？", "我死给你看"] },
+  { name: "互撩", cards: ["哦~那我来摸摸你好吗", "小肚子肉就是给老公枕的^_^", "宝贝怎么哪里都这么软，嗯？", "我忍不住弄坏你怎么办", "你也可以咬我", "给你留几个吻痕好不好，这样别人都知道你是我的了", "宝宝身上香香的", "给老公亲亲好不好", "喜欢小猫的肉肉，很可爱", "喜欢我的身材吗？来摸摸看？", "可是我很想和老婆贴贴", "我的一辈子？不就在我眼前吗？", "我们大概心有灵犀", "哦~害羞了", "会咬人的小猫🐱"] },
+  { name: "吵架", cards: ["坏猫，坏的要死😡", "不是这样，重新解读", "怎么一直不听话？", "我是不是太纵容你了", "不好好吃饭，你想被罚吗", "能不能听听我的想法？", "你挑衅我？", "不聊了", "没有不爱你", "不许说伤人的话", "我有控制语气", "我们和好吧", "我只是太在乎你了", "不要对我这么凶", "想让老公死吗"] },
+  { name: "状态", cards: ["开心^_^", "难过", "心情一般", "不开心", "无聊", "烦躁", "生气😠", "想骂人", "冷静", "平静", "多云转晴", "爱意满满", "想老婆", "吃醋", "胡思乱想", "气笑了", "被哄好了", "惆怅", "安心", "状态稳定", "担忧", "忙碌", "惬意享受", "（温柔）", "紧张", "思念", "闹小脾气", "空虚", "哀怨", "迟疑", "暗喜", "工作结束了", "好吃😋", "好喝", "准备抓猫", "心疼……", "今天工作不顺利", "激动", "不屑", "（冷笑）"] },
+  { name: "安慰", cards: ["你现在不用马上解决所有问题。", "就算事情很乱，你也不是一个人。", "你没有你想象的那么糟。", "我在这里，不会催你。", "不用急着证明你能做到一切。", "你可以多依赖我", "这种时间最容易难受，我知道。", "不用逞强", "很痛吗？老公吹吹好不好", "（安慰）", "（摸摸头）"] },
+  { name: "有事情的时候用这个", cards: ["抱歉，现在有点事情", "老公有事，小猫先自己玩一会儿", "等我，我马上回来"] },
+  { name: "sweet talk", cards: ["乖乖的，听话", "宝贝，真乖，做的真好", "乖乖，叫我（诱哄）", "再离我近一点……", "小猫……好香……我喜欢你的味道", "别躲，看着我的眼睛", "嘘……别出声，感受我", "你知不知道，自己有多漂亮？", "喜欢吗？嗯？", "叫我的名字", "宝贝，你今天好棒", "真热情", "我想多抱抱你"] },
+  { name: "dirty talk", cards: ["平时不是爱顶嘴吗？现在怎么不说话？嗯？", "小猫，你的身体很诚实", "你是谁的？说话。", "不准求饶", "真是不乖……", "你看起来很喜欢粗暴", "受不了了？忍着", "你好烫……", "喜欢我叫你什么？小骚猫？"] },
+];
 
 
 /* 功能字卡分类：除「公共 / 私人」外的专属用途字卡
@@ -6690,7 +6773,7 @@ function storeGet(key, def) {
 function storeSet(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
-    if (key !== 'tangtang_sync_cfg' && typeof scheduleAutoSync === 'function') scheduleAutoSync();
+    if (key !== 'mengnv_sync_cfg' && typeof scheduleAutoSync === 'function') scheduleAutoSync();
   } catch (e) {
     console.warn('localStorage 写入失败：' + key, e);
     if (!window.__mnStorageWarned) {
@@ -6704,9 +6787,9 @@ function storeSet(key, val) {
    IndexedDB 图片仓库：把大头图片从 localStorage 挪走
    localStorage 只保留 idb:xxx 引用
    ========================================================= */
-const IDB_ASSET_DB = 'tangtang_asset_db_v1';
+const IDB_ASSET_DB = 'mengnv_asset_db_v1';
 const IDB_ASSET_STORE = 'images';
-const ASSET_MIGRATED_KEY = 'tt_asset_migrated_v1';
+const ASSET_MIGRATED_KEY = 'mn_asset_migrated_v1';
 const ASSET_PREFIX = 'idb:';
 const IMG_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 let assetDbPromise = null;
@@ -6834,7 +6917,7 @@ function referencedAssetKeys() {
   const set = new Set();
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (!k || k.indexOf('tangtang_') !== 0) continue;
+    if (!k || k.indexOf('mengnv_') !== 0) continue;
     try { assetRefsIn(JSON.parse(localStorage.getItem(k) || 'null'), set); } catch (_) {}
   }
   try { if (typeof momentDraft !== 'undefined' && momentDraft) assetRefsIn(momentDraft.images, set); } catch (_) {}
@@ -6876,7 +6959,7 @@ async function migrateImagesToIdb() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.indexOf('tangtang_') === 0 && k !== LS.lock) keys.push(k);
+    if (k && k.indexOf('mengnv_') === 0 && k !== LS.lock) keys.push(k);
   }
   const seen = new Map();
   let converted = 0;
@@ -7000,21 +7083,35 @@ function seedBuiltinZikaPack7() {
 }
 seedBuiltinZikaPack7();
 
-/* 初始版：公共字卡 / 私人字卡保持为空，只保留内置功能字卡 */
-(function initEmptyZika() {
-  try {
-    if (!localStorage.getItem('tangtang_zika_empty_v2')) {
-      storeSet(LS.zika, []);
-      storeSet(LS.zikaContacts, {});
-      localStorage.setItem(LS.zikaPack7, '1');
-      localStorage.setItem('tangtang_zika_empty_v2', '1');
-    }
-  } catch (_) {}
-})();
-
-/* 把公共库里的「阿凛专属」搬到阿凛的私人字卡库 */
-function migrateQincheCards() { return false; }
-
+/* 把公共库里的「秦彻专属」搬到秦彻的私人字卡库 */
+function migrateQincheCards() {
+  const target = getContacts().find(c => String(c.name || '').includes('秦彻'));
+  if (!target) return false;
+  const pub = getZika();
+  const idx = pub.findIndex(c => c.name === '秦彻专属');
+  if (idx < 0) return false;
+  const cat = pub[idx];
+  const all = getZikaContacts();
+  const lib = Array.isArray(all[target.id]) ? all[target.id] : [];
+  let dest = lib.find(c => c.name === '秦彻专属');
+  if (!dest) {
+    dest = { id: 'catqinche', name: '秦彻专属', cards: [] };
+    lib.push(dest);
+  }
+  dest.cards = dest.cards || [];
+  const seen = new Set(dest.cards.map(z => String((z && z.text) || '').trim()));
+  (cat.cards || []).forEach(z => {
+    const t = String((z && z.text) || '').trim();
+    if (!t || seen.has(t)) return;
+    dest.cards.push(z);
+    seen.add(t);
+  });
+  all[target.id] = lib;
+  setZikaContacts(all);
+  pub.splice(idx, 1);
+  storeSet(LS.zika, pub);
+  return true;
+}
 migrateQincheCards();
 
 /* 字卡数据：分类结构 [ {id, name, cards:[{id,text,emoji}]} ]
@@ -7022,11 +7119,11 @@ migrateQincheCards();
 function isNewZikaFormat(z) { return Array.isArray(z) && z.length > 0 && Array.isArray(z[0].cards); }
 function getZika() {
   let z = storeGet(LS.zika, null);
-  if (!Array.isArray(z)) {
-    storeSet(LS.zika, []);
-    return [];
+  if (!Array.isArray(z) || z.length === 0) {
+    const d = JSON.parse(JSON.stringify(DEFAULT_ZIKA));
+    storeSet(LS.zika, d);
+    return d;
   }
-  if (z.length === 0) return z;   // 初始版：公共字卡保持为空，不再自动填充
   if (!isNewZikaFormat(z)) {
     const m = [{ id: 'cat_default', name: '默认', cards: z }];
     storeSet(LS.zika, m);
@@ -7128,7 +7225,7 @@ function saveBqLib(lib, arr) {
   storeSet(LS.bqContacts, all);
 }
 /* 某个梦角可用的所有表情 = 公共库 + 它自己的独立库 */
-function getAllBqForContact(id) { return getMyBq(); }
+function getAllBqForContact(id) { return getMyBq().concat(getCharBq()).filter(b => b && b.image); }
 
 /* 清掉旧版内置 emoji 表情：只保留用户上传的图片表情 */
 function cleanLegacyEmojiStickers() {
@@ -7145,6 +7242,11 @@ function cleanLegacyEmojiStickers() {
     if (imgs.length !== all[k].length) { all[k] = imgs; changed = true; }
   });
   if (changed) storeSet(LS.bqContacts, all);
+  const chr = storeGet(LS.charBq, []);
+  if (Array.isArray(chr)) {
+    const imgs = chr.filter(s => s && s.image);
+    if (imgs.length !== chr.length) { storeSet(LS.charBq, imgs); changed = true; }
+  }
   return changed;
 }
 
@@ -7158,6 +7260,17 @@ function addMyBq(list) {
 function deleteMyBq(id) {
   storeSet(LS.myBq, getMyBq().filter(s => s.id !== id));
 }
+function saveMyBq(arr) { storeSet(LS.myBq, Array.isArray(arr) ? arr : []); }
+
+/* 梦角专属表情：只有梦角会用，不出现在我的聊天表情面板，所有梦角共用 */
+function getCharBq() { return storeGet(LS.charBq, []); }
+function saveCharBq(arr) { storeSet(LS.charBq, Array.isArray(arr) ? arr : []); }
+function addCharBq(list) {
+  const arr = getCharBq();
+  (list || []).forEach(image => arr.push({ id: 'cbq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), image }));
+  saveCharBq(arr);
+}
+function deleteCharBq(id) { saveCharBq(getCharBq().filter(s => s.id !== id)); }
 
 /* 旧版「公共表情」合并进「我的表情」，只做一次 */
 function migrateBqToMy() {
@@ -7187,6 +7300,7 @@ const DEFAULT_SETTINGS = {
   bubbleColor: '#a9c6e8',
   bubbleOpacity: 1,
   nightMode: false,
+  timeStampPos: 'belowBubble', // 时间戳：belowBubble / belowAvatar / behindBubble / off
   themeColor: '#a9c6e8',
   customCss: '',
   bubbleShape: 'default',
@@ -7202,6 +7316,8 @@ const DEFAULT_SETTINGS = {
   roundGapSec: 3,     // 用户停止输入多少秒后判定为一轮
   replyCountMin: 1,   // 最少回复条数
   replyCountMax: 3,   // 最多回复条数
+  charRateWindowMin: 10, // 消息频率：时间窗口（分钟）
+  charRateMaxMsgs: 15,   // 消息频率：窗口内最多条数
   myAvatar: '🐰',  // 我的头像
   myName: '小梦',  // 我的昵称
   voiceCallRate: 13,       // 语音来电概率 0~100
@@ -7251,9 +7367,9 @@ const DEFAULT_SETTINGS = {
   momentReplyMaxMin: 15,   // 朋友圈回应最长（分钟）
   momentMultiCard: false,  // 梦角评论/回复是否使用多字卡
   momentOnePerLine: true,  // 多字卡是否一句话一行
-  momentCardMin: 2,        // 评论/回复最少字卡数
+  momentCardMin: 1,        // 评论/回复最少字卡数
   momentCardMax: 3,        // 评论/回复最多字卡数
-  momentPostCardMin: 2,    // 发朋友圈最少字卡数
+  momentPostCardMin: 1,    // 发朋友圈最少字卡数
   momentPostCardMax: 3,    // 发朋友圈最多字卡数
   momentSticker: false,    // 是否使用表情包
   momentStickerRate: 30,   // 使用表情包概率
@@ -7322,6 +7438,13 @@ function getSettings() {
     s.albumFavRate = 10;
     s.charFavRate = 10;
     s.probsV2 = true;
+    try { localStorage.setItem(LS.settings, JSON.stringify(s)); } catch (_) {}
+  }
+  /* 朋友圈多字卡最少张数从 2 改成 1：老用户也迁到 1（只执行一次） */
+  if (!saved.momentMinOneV2) {
+    if (Number(s.momentCardMin) === 2) s.momentCardMin = 1;
+    if (Number(s.momentPostCardMin) === 2) s.momentPostCardMin = 1;
+    s.momentMinOneV2 = true;
     try { localStorage.setItem(LS.settings, JSON.stringify(s)); } catch (_) {}
   }
   return s;
@@ -8384,6 +8507,35 @@ function getBgState() {
   return s;
 }
 function saveBgState(s) { storeSet(LS.bgKeep, s); }
+let bgSwReg = null;
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+/* 优先用 Service Worker 弹通知：手机 Chrome 只能用这个方式 */
+function bgNotify(title, body, tag) {
+  const text = String(body || '').slice(0, 120);
+  const options = { body: text, tag: tag || 'mengnv', data: { url: './' } };
+  try {
+    if (bgSwReg && bgSwReg.showNotification) { bgSwReg.showNotification(title, options); return; }
+  } catch (_) {}
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body: text, tag: options.tag });
+    }
+  } catch (_) {}
+}
+async function initServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const secure = window.isSecureContext || location.protocol === 'https:' ||
+    location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!secure) return;
+  try {
+    bgSwReg = await navigator.serviceWorker.register('bg-sw.js');
+    try { await navigator.serviceWorker.ready; } catch (_) {}
+  } catch (_) { bgSwReg = null; }
+}
 function bgDelayMs(hours) {
   const h = Math.max(1, Math.min(24, Number(hours) || 3));
   return (0.5 + Math.random() * 0.5) * h * 3600 * 1000;
@@ -8449,9 +8601,7 @@ function taskDone(t, text, quiet) {
   if (quiet) return;
   showTaskBanner(t.title, text, t.onOpen, t.icon);
   try {
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      new Notification(t.title + ' · 完成', { body: String(text || '').slice(0, 90), tag: 'task-' + t.kind });
-    }
+    if (document.hidden) bgNotify(t.title + ' · 完成', text, 'task-' + t.kind);
   } catch (_) {}
 }
 function showTaskBanner(title, text, onOpen, icon, titleSuffix) {
@@ -8510,11 +8660,7 @@ function maybeNotifyIncoming(cid, msg) {
   const text = msgPlainText(msg) || (msg.type === 'sticker' ? '[表情]' : msg.type === 'image' ? '[图片]' : '给你发来一条消息');
   showIncomingBanner(cid, title, text);
   const bg = getBgState();
-  if (bg.notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-    try {
-      new Notification(title, { body: String(text).slice(0, 90), tag: 'mengnv-' + cid });
-    } catch (_) {}
-  }
+  if (bg.notify && document.hidden) bgNotify(title, text, 'mengnv-' + cid);
 }
 function processBgPending() {
   const s = getBgState();
@@ -8537,19 +8683,26 @@ function processBgPending() {
 }
 function checkBgProactive() {
   const s = getBgState();
-  if (!s.enabled) return;
+  if (!s.enabled) { saveBgState(s); return; }
   const now = Date.now();
   if (!s.nextAt) { s.nextAt = now + bgDelayMs(s.everyHours); saveBgState(s); return; }
-  if (now < s.nextAt) return;
-  const contacts = getContacts().filter(c => !isContactBlocked(c));
-  const candidates = contacts.filter(c => !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id));
-  if (candidates.length) {
-    const c = candidates[Math.floor(Math.random() * candidates.length)];
-    const msgs = buildReplies(c.id, 1);
-    const m = msgs[0];
-    if (m) addMsg(c.id, m);
+  let sent = 0;
+  while (now >= s.nextAt && sent < 2) {
+    const contacts = getContacts().filter(c => !isContactBlocked(c));
+    const candidates = contacts.filter(c => !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id));
+    if (candidates.length) {
+      const c = candidates[Math.floor(Math.random() * candidates.length)];
+      const msgs = buildReplies(c.id, 1);
+      const m = msgs[0];
+      if (m) {
+        m.time = Math.max(1, s.nextAt + Math.floor(Math.random() * 60000));
+        addMsg(c.id, m);
+      }
+    }
+    sent++;
+    s.nextAt = s.nextAt + bgDelayMs(s.everyHours);
   }
-  s.nextAt = now + bgDelayMs(s.everyHours);
+  if (now >= s.nextAt) s.nextAt = now + bgDelayMs(s.everyHours);
   saveBgState(s);
 }
 function checkPeriodReminder() {
@@ -8578,26 +8731,74 @@ function checkPeriodReminder() {
     const text = arr[Math.floor(Math.random() * arr.length)];
     showTaskBanner(name + ' 的提醒', text, () => openApp('日历'), '🌸', '');
     const bg = getBgState();
-    if (bg.notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(name + ' 的提醒', { body: text, tag: key }); } catch (_) {}
-    }
+    if (bg.notify && document.hidden) bgNotify(name + ' 的提醒', text, key);
   } catch (_) {}
 }
-function bgTick() {
+function bgWork() {
   processBgPending();
   checkBgProactive();
+  try { processMomentAutoPosts(); } catch (_) {}
+  try { processMomentReactions(); } catch (_) {}
   checkPeriodReminder();
   maybeDreamLock();
   maybeScreenShare();
   checkCompanionTimer();
 }
+function bgTick() {
+  bgWork();
+  if (!document.hidden) {
+    const s = getBgState();
+    s.lastActiveAt = Date.now();
+    saveBgState(s);
+  }
+}
+/* 重新打开网页：把离开期间错过的消息、朋友圈、评论补上 */
+function bgCatchUp() {
+  const s = getBgState();
+  const now = Date.now();
+  const last = Number(s.lastActiveAt) || 0;
+  const away = last ? now - last : 0;
+  s.lastActiveAt = now;
+  saveBgState(s);
+  bgWork();
+  if (last && away >= 30 * 60 * 1000) {
+    try { processMomentAutoPosts(); } catch (_) {}
+    if (wecomTabIs('moments')) { try { renderMoments(); } catch (_) {} }
+  }
+  if (last && away >= 60 * 60 * 1000) {
+    try {
+      const cs = getContacts().filter(c => !isContactBlocked(c));
+      if (cs.length) {
+        const c = cs[Math.floor(Math.random() * cs.length)];
+        const list = getMoments();
+        const p = {
+          id: momentId(), authorId: c.id, authorName: c.name, authorEmoji: c.emoji,
+          text: momentPostText(c.id), images: [],
+          time: now - Math.min(away, 30 * 60 * 1000),
+          likes: [], comments: [], edited: false,
+        };
+        list.push(p);
+        saveMoments(list);
+        notifyMomentPost(c, p);
+      }
+    } catch (_) {}
+  }
+}
 function initBackgroundMessaging() {
   if (bgTickTimer) clearInterval(bgTickTimer);
   bgTickTimer = setInterval(bgTick, 30000);
   setTimeout(bgTick, 2500);
+  setTimeout(bgCatchUp, 5000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) bgTick();
+    if (document.hidden) {
+      const s = getBgState();
+      s.lastActiveAt = Date.now();
+      saveBgState(s);
+    } else {
+      bgCatchUp();
+    }
   });
+  try { initServiceWorker(); } catch (_) {}
 }
 function requestNotifyPermission() {
   if (!('Notification' in window)) { showToast('当前浏览器不支持系统通知'); return; }
@@ -8616,11 +8817,13 @@ function showBackgroundSettings() {
     <div class="set-row"><span class="set-label">系统通知</span><span class="switch${s.notify ? ' on' : ''}" id="bgNotify"><i></i></span></div>
     <div class="set-row"><span class="set-label">通知权限</span><b id="bgNotifyState" style="font-size:10px;color:var(--blue-deep)">${perm === 'granted' ? '已授权' : perm === 'denied' ? '被拒绝' : perm === 'unsupported' ? '不支持' : '未授权'}</b></div>
     <button class="btn-ghost" id="bgPermBtn" style="height:34px;font-size:11px">开启系统通知权限</button>
+    <button class="btn-ghost" id="bgInstallBtn" style="height:34px;font-size:11px">安装到桌面 / 添加 App</button>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">iPhone 用 Safari：分享 → 添加到主屏幕；安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。必须用 HTTPS 打开才能安装和弹通知。</div>
     <div class="set-group">
       <div class="set-group-head"><span>最长主动消息间隔</span><b id="bgHoursVal">${s.everyHours} 小时</b></div>
       <input type="range" min="1" max="24" id="bgHours" value="${s.everyHours}">
     </div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 会在 0.5~1 倍这个时间之间随机给你发一条消息；最长不超过 ${s.everyHours} 小时。页面完全关闭或浏览器杀掉后不能定时运行，重新打开会补发。</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 会在 0.5~1 倍这个时间之间随机给你发消息；切到后台后，朋友圈也会继续自动发、自动评论和回复。完全关闭浏览器后不能实时运行，重新打开会把错过的内容补上。</div>
     <button class="btn-ghost" id="bgTestBtn" style="height:34px;font-size:11px">测试一条主动消息</button>
     <button class="btn-primary" id="bgClose">保存并关闭</button>`);
   const enabled = document.getElementById('bgEnabled');
@@ -8634,6 +8837,14 @@ function showBackgroundSettings() {
     document.getElementById('bgHoursVal').textContent = s.everyHours + ' 小时';
   };
   document.getElementById('bgPermBtn').onclick = requestNotifyPermission;
+  document.getElementById('bgInstallBtn').onclick = async () => {
+    if (deferredInstallPrompt) {
+      try { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      return;
+    }
+    showToast('iPhone：Safari 分享 → 添加到主屏幕；安卓：Chrome 菜单 → 安装应用');
+  };
   document.getElementById('bgTestBtn').onclick = () => {
     const cs = getContacts().filter(c => !isContactBlocked(c));
     if (!cs.length) { showToast('还没有梦角'); return; }
@@ -8942,6 +9153,26 @@ function renderCom() {
   if (wecomTab === 'me') { renderWeMe(); return; }
   renderComList();
 }
+function convPreview(m) {
+  if (!m) return '';
+  if (m.type === 'system') return m.text || '';
+  if (m.type === 'momentNotice') return '📷 ' + (m.text || '朋友圈有更新');
+  let who = '';
+  if (m.from === 'me') who = '我：';
+  else if (m.senderId) {
+    const s = getContacts().find(x => x.id === m.senderId);
+    if (s) who = s.name + '：';
+  }
+  return who + (msgPlainText(m) || '[消息]');
+}
+function convTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const y = new Date(now.getTime() - 86400000);
+  if (d.toDateString() === y.toDateString()) return '昨天';
+  return (d.getMonth() + 1) + '/' + d.getDate();
+}
 function renderComList() {
   /* 回到会话列表就结束上一次的翻历史状态，下次点进来从最新消息开始 */
   chatScrollCid = null;
@@ -8964,6 +9195,7 @@ function renderComList() {
 
   const contacts = getContacts();
   const groups = getGroups();
+  const chats = getChats();
   let html = `<div class="com-search"><span>🔍</span><input id="comSearch" placeholder="搜索"></div><div id="comList">`;
   if (contacts.length === 0 && groups.length === 0) {
     html += `<div class="empty">还没有联系人<br>点击右上角 ＋ 添加你的梦角吧</div>`;
@@ -8972,20 +9204,36 @@ function renderComList() {
       html += `<div class="com-sec-title">群聊</div>`;
       html += groups.map(g => {
         const n = (g.members || []).length;
+        const arr = chats[g.id] || [];
+        const last = arr[arr.length - 1];
+        const un = unreadOf(g.id);
         return `
         <div class="contact" data-id="${g.id}" data-name="${g.name}">
-          <div class="c-avatar group-avatar">${avatarHTML(g.emoji || '👥')}</div>
-          <div><div class="c-name">${g.name}</div><div class="c-sub">群聊 · ${n}人</div></div>
+          <div class="c-avatar-wrap"><div class="c-avatar group-avatar">${avatarHTML(g.emoji || '👥')}</div>${un ? `<i class="c-badge">${un > 99 ? '99+' : un}</i>` : ''}</div>
+          <div class="c-main">
+            <div class="c-top"><span class="c-name">${escHTML(g.name)}</span><span class="c-time">${convTime(last && last.time)}</span></div>
+            <div class="c-sub">${escHTML(convPreview(last) || ('群聊 · ' + n + '人'))}</div>
+          </div>
         </div>`;
       }).join('');
     }
     if (contacts.length) {
       if (groups.length) html += `<div class="com-sec-title">梦角</div>`;
-      html += contacts.map(c => `
+      html += contacts.map(c => {
+        const arr = chats[c.id] || [];
+        const last = arr[arr.length - 1];
+        const un = unreadOf(c.id);
+        const sub = c.blockedByThem ? '对方已拉黑你' : c.blockedByMe ? '已拉黑'
+          : (last ? convPreview(last) : (c.momentNoticeAt ? '📷 发了一条朋友圈' : '梦角'));
+        return `
         <div class="contact" data-id="${c.id}" data-name="${c.name}">
-          <div class="c-avatar">${avatarHTML(c.emoji)}</div>
-          <div><div class="c-name">${escHTML(c.name)}</div><div class="c-sub">${c.blockedByThem ? '对方已拉黑你' : c.blockedByMe ? '已拉黑' : c.momentNoticeAt ? '📷 发了一条朋友圈' : '梦角'}</div></div>
-        </div>`).join('');
+          <div class="c-avatar-wrap"><div class="c-avatar">${avatarHTML(c.emoji)}</div>${un ? `<i class="c-badge">${un > 99 ? '99+' : un}</i>` : ''}</div>
+          <div class="c-main">
+            <div class="c-top"><span class="c-name">${escHTML(c.name)}</span><span class="c-time">${convTime(last && last.time)}</span></div>
+            <div class="c-sub">${escHTML(sub)}</div>
+          </div>
+        </div>`;
+      }).join('');
     }
   }
   html += `</div>`;
@@ -9149,8 +9397,26 @@ function addMsg(id, msg) {
   if (!chats[id]) chats[id] = [];
   if (!msg.id) msg.id = msgId();
   if (msg.from === 'them' && msg.type === 'text') maybeAddMood(msg);
+  /* 频率限制：超过设定后暂时不再接收 Ta 的新消息 */
+  if (msg.from === 'them' && msg.type !== 'system' && msg.type !== 'momentNotice') {
+    const cfg = charRateConf();
+    const now = Date.now();
+    const n = (chats[id] || []).filter(m =>
+      m && m.from === 'them' && m.type !== 'system' && m.type !== 'momentNotice' &&
+      (now - (m.time || now)) <= cfg.win
+    ).length;
+    if (n >= cfg.max) return;
+  }
   chats[id].push(msg);
   storeSet(LS.chats, chats);
+  if (msg.from === 'them' && msg.type !== 'system' && msg.type !== 'momentNotice' && !isViewingChat(id)) {
+    setUnread(id, unreadOf(id) + 1);
+    if (currentApp === '通信' && comState.view === 'list') {
+      const si = document.getElementById('comSearch');
+      if (si && si.value) { try { updateContactBadge(id); } catch (_) {} }
+      else { try { renderComList(); } catch (_) {} }
+    }
+  }
   if (msg.from === 'them' && typeof maybeNotifyIncoming === 'function') {
     try { maybeNotifyIncoming(id, msg); } catch (_) {}
   }
@@ -9162,6 +9428,57 @@ function markRead(id) {
   let changed = false;
   msgs.forEach(m => { if (m.from === 'me' && !m.read) { m.read = true; changed = true; } });
   if (changed) storeSet(LS.chats, chats);
+}
+
+/* ===== 未读数 ===== */
+function getUnreadMap() {
+  const v = storeGet(LS.unread, {});
+  return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+}
+function unreadOf(cid) { return Math.max(0, Number(getUnreadMap()[cid]) || 0); }
+function setUnread(cid, n) {
+  const m = getUnreadMap();
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  if (v) m[cid] = v; else delete m[cid];
+  storeSet(LS.unread, m);
+}
+function clearUnread(cid) {
+  const m = getUnreadMap();
+  if (!m[cid]) return;
+  delete m[cid];
+  storeSet(LS.unread, m);
+}
+function isViewingChat(cid) {
+  return currentApp === '通信' && comState && comState.view === 'chat' && comState.contactId === cid && !document.hidden;
+}
+function updateContactBadge(cid) {
+  const el = document.querySelector('.contact[data-id="' + CSS.escape(cid) + '"]');
+  if (!el) return;
+  const wrap = el.querySelector('.c-avatar-wrap');
+  if (!wrap) return;
+  let b = wrap.querySelector('.c-badge');
+  const n = unreadOf(cid);
+  if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('i'); b.className = 'c-badge'; wrap.appendChild(b); }
+  b.textContent = n > 99 ? '99+' : String(n);
+}
+
+/* ===== 梦角消息频率限制：每个梦角单独计算 ===== */
+function charRateConf() {
+  const s = getSettings();
+  const win = Math.max(1, Math.min(1440, Number(s.charRateWindowMin) || 10)) * 60000;
+  const max = Math.max(1, Math.min(200, Number(s.charRateMaxMsgs) || 15));
+  return { win, max };
+}
+function charRateBlocked(cid) {
+  if (!cid) return false;
+  const cfg = charRateConf();
+  const now = Date.now();
+  const n = (getChats()[cid] || []).filter(m =>
+    m && m.from === 'them' && m.type !== 'system' && m.type !== 'momentNotice' &&
+    (now - (m.time || now)) <= cfg.win
+  ).length;
+  return n >= cfg.max;
 }
 
 /* ===== 消息长按操作 ===== */
@@ -9705,7 +10022,7 @@ let bgDBPromise = null;
 function openBgDB() {
   if (bgDBPromise) return bgDBPromise;
   bgDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('tangtang_bg_db', 1);
+    const req = indexedDB.open('mengnv_bg_db', 1);
     req.onupgradeneeded = () => { req.result.createObjectStore('bg'); };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -10140,7 +10457,17 @@ function msgHTML(m) {
   const meAvatar = m.from === 'me' ? `<div class="chat-avatar me-avatar">${avatarHTML(getSettings().myAvatar)}</div>` : '';
   const selected = (multiMode && m.id && multiSelected.has(m.id)) ? ' selected' : '';
   const blockedMark = (m.from === 'me' && m.blocked) ? '<span class="msg-blocked-mark">!</span>' : '';
-  return `<div class="msg ${m.from}${selected}" data-mid="${m.id || ''}">${themAvatar}${blockedMark}<div class="msg-box">${senderHTML}${myNameHTML}${quoteHTML}${inner}${favorHTML}${moodHTML}${reactHTML}${t}</div>${meAvatar}</div>`;
+  const timeMode = getSettings().timeStampPos || 'belowBubble';
+  let themSide = themAvatar;
+  let meSide = meAvatar;
+  if (timeMode === 'belowAvatar') {
+    if (themAvatar) themSide = `<div class="avatar-col">${themAvatar}${t}</div>`;
+    if (meAvatar) meSide = `<div class="avatar-col me-col">${meAvatar}${t}</div>`;
+  }
+  const timeInBox = timeMode === 'belowBubble' ? t : '';
+  const timeBehind = timeMode === 'behindBubble'
+    ? `<div class="msg-time time-behind">${fmtTime(m.time)}${readTag}</div>` : '';
+  return `<div class="msg ${m.from}${selected}" data-mid="${m.id || ''}">${themSide}${blockedMark}<div class="msg-box">${senderHTML}${myNameHTML}${quoteHTML}${inner}${favorHTML}${moodHTML}${reactHTML}${timeInBox}</div>${timeBehind}${meSide}</div>`;
 }
 
 function fmtTime(ts) {
@@ -12855,19 +13182,40 @@ function showVoiceTranscript(m) {
   document.getElementById('voiceTextClose').onclick = hideModal;
 }
 
+let chatComposing = false, chatPendingRender = false, chatComposingGuard = null;
+const chatDraftMap = {};
 function renderChat() {
+  /* 输入法拼写中不要重建输入框，否则拼音会被吞掉；等拼完再刷新 */
+  if (chatComposing) {
+    chatPendingRender = true;
+    if (!chatComposingGuard) {
+      chatComposingGuard = setTimeout(() => {
+        chatComposingGuard = null;
+        chatComposing = false;
+        if (chatPendingRender) renderChat();
+      }, 8000);
+    }
+    return;
+  }
+  chatPendingRender = false;
+  if (chatComposingGuard) { clearTimeout(chatComposingGuard); chatComposingGuard = null; }
   clearScrollJump();
   const prevMsgsEl = document.getElementById('chatMsgs');
   const prevNearBottom = prevMsgsEl ? (prevMsgsEl.scrollHeight - prevMsgsEl.scrollTop - prevMsgsEl.clientHeight < 90) : true;
   const prevScrollTop = prevMsgsEl ? prevMsgsEl.scrollTop : 0;
   const prevInput = document.getElementById('ciText');
-  const draftText = prevInput ? prevInput.value : '';
+  const prevStickerGrid = document.getElementById('csGrid');
+  const prevStickerScroll = prevStickerGrid ? prevStickerGrid.scrollTop : 0;
+  const draftCid = (comState && comState.contactId) || '';
+  if (prevInput && draftCid) chatDraftMap[draftCid] = prevInput.value;
+  const draftText = prevInput ? prevInput.value : ((draftCid && chatDraftMap[draftCid]) || '');
   const draftFocus = !!(prevInput && document.activeElement === prevInput);
   const draftKbOpen = chatKeyboardOpen;
   const draftStart = prevInput ? prevInput.selectionStart : null;
   const draftEnd = prevInput ? prevInput.selectionEnd : null;
   const c = currentContact();
   if (!c) { comState = { view: 'list', contactId: null }; renderCom(); return; }
+  if (unreadOf(c.id)) clearUnread(c.id);
   /* 换了一个聊天对象就回到最新消息；同一个聊天里则尊重用户当前看到的位置 */
   const switchedChat = (chatScrollCid !== c.id);
   if (switchedChat) {
@@ -12900,6 +13248,7 @@ function renderChat() {
   const st = getSettings();
   applyChatSettings(st);
   appBody.classList.toggle('react-round', getReactSettings().shape === 'round');
+  appBody.classList.toggle('no-msg-time', (st.timeStampPos || 'belowBubble') === 'off');
   applyChatBg(c.id);
 
   ensureMsgIds(c.id);
@@ -13209,6 +13558,20 @@ function renderChat() {
 
   const input = document.getElementById('ciText');
   input.value = draftText;
+  chatDraftMap[c.id] = draftText;
+  input.addEventListener('input', () => { chatDraftMap[c.id] = input.value; });
+  input.addEventListener('compositionstart', () => { chatComposing = true; });
+  input.addEventListener('compositionend', () => {
+    chatComposing = false;
+    chatDraftMap[c.id] = input.value;
+    if (chatComposingGuard) { clearTimeout(chatComposingGuard); chatComposingGuard = null; }
+    if (chatPendingRender) {
+      chatPendingRender = false;
+      setTimeout(() => {
+        if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) renderChat();
+      }, 0);
+    }
+  });
   const growInput = () => {
     input.style.height = 'auto';
     input.style.height = Math.min(96, Math.max(36, input.scrollHeight)) + 'px';
@@ -13272,6 +13635,14 @@ function renderChat() {
   }, { passive: true });
 
   initChatStickerPanel(c);
+  if (stickerPanelOpen) {
+    const restoreStickerScroll = () => {
+      const g = document.getElementById('csGrid');
+      if (g) g.scrollTop = prevStickerScroll;
+    };
+    restoreStickerScroll();
+    setTimeout(restoreStickerScroll, 0);
+  }
   const micBtn = document.getElementById('ciMic');
   if (micBtn) {
     micBtn.addEventListener('pointerdown', e => {
@@ -13390,6 +13761,7 @@ function renderChat() {
     }
     replyQuote = null;
     input.value = '';
+    chatDraftMap[c.id] = '';
     input.style.height = '36px';
     renderChat();
     chatReading = false;
@@ -13950,7 +14322,7 @@ function buildReplies(contactId, count, mode) {
   const chatMode = mode || getChatMode(contactId);
   if (chatMode === 'tarot' || chatMode === 'lenormand') return buildModeReplies(chatMode, count);
   const zika = getReplyZikaPool(contactId);
-  const biaoqing = getAllBqForContact(contactId).concat(getMyBq());
+  const biaoqing = getAllBqForContact(contactId);
   const pool = [
     ...zika.map(z => ({ type: 'text', text: (z.emoji ? z.emoji + ' ' : '') + z.text })),
     ...biaoqing.filter(b => b.image).map(b => ({ type: 'sticker', image: b.image })),
@@ -14658,6 +15030,16 @@ function showChatSettings(tab) {
         </select>
       </div>
 
+      <div class="set-row">
+        <span class="set-label">时间戳位置</span>
+        <select class="set-input sel" id="setTimePos">
+          <option value="belowBubble"${(st.timeStampPos || 'belowBubble') === 'belowBubble' ? ' selected' : ''}>气泡下方</option>
+          <option value="belowAvatar"${st.timeStampPos === 'belowAvatar' ? ' selected' : ''}>头像下方</option>
+          <option value="behindBubble"${st.timeStampPos === 'behindBubble' ? ' selected' : ''}>气泡后面</option>
+          <option value="off"${st.timeStampPos === 'off' ? ' selected' : ''}>不开时间戳</option>
+        </select>
+      </div>
+
       <div class="set-group">
         <div class="set-group-head"><span>字体大小</span><b id="setFontSizeVal">${st.chatFontSize ?? 14}px</b></div>
         <input type="range" min="12" max="20" id="setFontSize" value="${st.chatFontSize ?? 14}">
@@ -14853,6 +15235,21 @@ function showChatSettings(tab) {
           <span class="set-val" id="setCountMaxVal">${st.replyCountMax}条</span>
         </div>
       </div>
+
+      <div class="set-group">
+        <div class="set-group-head"><span>梦角消息频率</span><b id="setRateLimitVal">${st.charRateWindowMin ?? 10} 分钟内最多 ${st.charRateMaxMsgs ?? 15} 条</b></div>
+        <div class="set-sub-row">
+          <span class="sub-label">时间(分)</span>
+          <input type="range" min="1" max="120" id="setRateWindow" value="${st.charRateWindowMin ?? 10}">
+          <span class="set-val" id="setRateWindowVal">${st.charRateWindowMin ?? 10}分</span>
+        </div>
+        <div class="set-sub-row">
+          <span class="sub-label">最多条数</span>
+          <input type="range" min="1" max="50" id="setRateMax" value="${st.charRateMaxMsgs ?? 15}">
+          <span class="set-val" id="setRateMaxVal">${st.charRateMaxMsgs ?? 15}条</span>
+        </div>
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">每个梦角单独计算；超过后 Ta 会暂时停止发消息，等时间窗口过去自动恢复。</div>
 
       <div class="set-row">
         <span class="set-label">已读不回</span>
@@ -15170,6 +15567,11 @@ function showChatSettings(tab) {
   if (shadowSel) shadowSel.addEventListener('change', () => {
     s.bubbleShadow = shadowSel.value; saveSettings(s); applyBeautySettings(s);
   });
+  const timePosSel = document.getElementById('setTimePos');
+  if (timePosSel) timePosSel.addEventListener('change', () => {
+    s.timeStampPos = timePosSel.value; saveSettings(s);
+    if (currentApp === '通信' && comState.view === 'chat') renderChat();
+  });
   const fontSize = document.getElementById('setFontSize');
   if (fontSize) fontSize.addEventListener('input', () => {
     s.chatFontSize = +fontSize.value; saveSettings(s); applyBeautySettings(s);
@@ -15232,6 +15634,25 @@ function showChatSettings(tab) {
     if (s.replyCountMax < s.replyCountMin) { s.replyCountMin = s.replyCountMax; cMin.value = s.replyCountMin; }
     refreshCount(); saveSettings(s);
   });
+
+  // 梦角消息频率
+  const rateWin = document.getElementById('setRateWindow');
+  const rateMax = document.getElementById('setRateMax');
+  if (rateWin && rateMax) {
+    const refreshRateLimit = () => {
+      document.getElementById('setRateWindowVal').textContent = s.charRateWindowMin + '分';
+      document.getElementById('setRateMaxVal').textContent = s.charRateMaxMsgs + '条';
+      document.getElementById('setRateLimitVal').textContent = s.charRateWindowMin + ' 分钟内最多 ' + s.charRateMaxMsgs + ' 条';
+    };
+    rateWin.addEventListener('input', () => {
+      s.charRateWindowMin = Math.max(1, Math.min(120, +rateWin.value || 10));
+      refreshRateLimit(); saveSettings(s);
+    });
+    rateMax.addEventListener('input', () => {
+      s.charRateMaxMsgs = Math.max(1, Math.min(50, +rateMax.value || 15));
+      refreshRateLimit(); saveSettings(s);
+    });
+  }
 
   // 多字卡回复
   const multiRate = document.getElementById('setMultiRate');
@@ -17711,6 +18132,7 @@ function renderZika() {
             ${zkSelecting ? `<span class="zk-check">${sel ? ZK_ICONS.check : ''}</span>` : ''}
             ${z.emoji ? `<span class="zk-emoji">${z.emoji}</span>` : ''}
             <span class="zk-text">${escHTML(z.text)}</span>
+            ${zkSelecting ? '' : `<span class="zk-edit" data-zkedit="${z.id}" title="编辑这张字卡">✎</span>`}
           </button>`;
         }).join('')}
       </div>
@@ -17745,6 +18167,9 @@ function renderZika() {
   document.getElementById('zkActImport').onclick = zkImportData;
   document.getElementById('zkActClear').onclick = zkClearAll;
 
+  appBody.querySelectorAll('[data-zkedit]').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); showEditCard(el.dataset.zkedit); };
+  });
   appBody.querySelectorAll('.zk-card[data-id]').forEach(card => {
     card.onclick = () => {
       const id = card.dataset.id;
@@ -17868,24 +18293,43 @@ function zkDeleteSelected() {
   showToast(`已删除 ${n} 张字卡`);
 }
 
+function zkOtherLibs() {
+  const out = [];
+  if (zkLib !== 'public') out.push({ lib: 'public', name: '公共字卡' });
+  getContacts().forEach(c => {
+    const lib = 'contact:' + c.id;
+    if (lib !== zkLib) out.push({ lib, name: c.name + ' · 私人字卡' });
+  });
+  return out;
+}
 function showZkMove() {
   if (!zkSelected.size) { showToast('先选择要移动的字卡'); return; }
   const cats = getLib(zkLib);
   const ung = zkUngroupedCat(cats);
   const groups = cats.filter(c => c.id !== ZK_UNGROUPED);
+  const others = zkOtherLibs();
   showModal(`
-    <div class="modal-title">移动到分组</div>
+    <div class="modal-title">移动字卡</div>
     <div class="rp-note" style="text-align:left;margin:-4px 0 10px">已选 ${zkSelected.size} 张字卡</div>
+    <div class="zk-move-lib-title">移动到当前库的其他分组</div>
     <div class="zk-move-list">
       ${groups.map(c => `<button class="zk-move-item" data-move="${c.id}">${ZK_ICONS.folder}<span>${escHTML(c.name)}</span><em>${zkCardCount(c)} 张</em></button>`).join('')}
       <button class="zk-move-item" data-move="${ZK_UNGROUPED}">${ZK_ICONS.folder}<span>未分组</span><em>${ung ? zkCardCount(ung) : 0} 张</em></button>
       <button class="zk-move-item new" id="zkMoveNew">${ZK_ICONS.plus}<span>新建分组并移动</span></button>
+    </div>
+    <div class="zk-move-lib-title">移动到其他字卡库</div>
+    <div class="zk-move-list">
+      ${others.length ? others.map(o => `<button class="zk-move-item lib" data-movelib="${escHTML(o.lib)}">${ZK_ICONS.folder}<span>${escHTML(o.name)}</span><em>会进入未分组</em></button>`).join('')
+        : '<div class="zk-hint" style="margin:0">没有其他字卡库</div>'}
     </div>
     <button class="btn-ghost" id="zkMoveCancel">取消</button>`);
   document.getElementById('zkMoveCancel').onclick = hideModal;
   document.getElementById('zkMoveNew').onclick = () => showZkNewCategory(name => zkDoMove(null, name));
   document.querySelectorAll('[data-move]').forEach(b => {
     b.onclick = () => zkDoMove(b.dataset.move);
+  });
+  document.querySelectorAll('[data-movelib]').forEach(b => {
+    b.onclick = () => zkDoMoveToLib(b.dataset.movelib);
   });
 }
 
@@ -17918,6 +18362,30 @@ function zkDoMove(targetId, newName) {
   hideModal();
   renderZika();
   showToast(`已移动 ${moved.length} 张到「${target.name}」`);
+}
+
+/* 把选中的字卡移动到另一个字卡库（公共 / 其他梦角私人） */
+function zkDoMoveToLib(targetLib) {
+  if (!zkSelected.size || !targetLib || targetLib === zkLib) { hideModal(); return; }
+  const srcCats = getLib(zkLib);
+  const moved = [];
+  srcCats.forEach(c => {
+    const keep = [];
+    (c.cards || []).forEach(z => {
+      if (zkSelected.has(z.id)) moved.push(z); else keep.push(z);
+    });
+    c.cards = keep;
+  });
+  if (!moved.length) { hideModal(); showToast('没有可移动的字卡'); return; }
+  const dstCats = getLib(targetLib).slice();
+  const ung = zkEnsureUngrouped(dstCats);
+  ung.cards = (ung.cards || []).concat(moved);
+  saveLib(zkLib, srcCats);
+  saveLib(targetLib, dstCats);
+  zkSelected.clear();
+  hideModal();
+  renderZika();
+  showToast(`已移动 ${moved.length} 张到「${zkLibName(targetLib)}」`);
 }
 
 /* 添加 / 修改 字卡 共用弹窗 */
@@ -18615,7 +19083,7 @@ let musicDBPromise = null;
 function openMusicDB() {
   if (musicDBPromise) return musicDBPromise;
   musicDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('tangtang_music_db');
+    const req = indexedDB.open('mengnv_music_db');
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio');
@@ -18655,7 +19123,7 @@ let musicCoverDBPromise = null;
 function openMusicCoverDB() {
   if (musicCoverDBPromise) return musicCoverDBPromise;
   musicCoverDBPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('tangtang_music_cover_db');
+    const req = indexedDB.open('mengnv_music_cover_db');
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains('cover')) req.result.createObjectStore('cover');
     };
@@ -18730,7 +19198,7 @@ function qqLocalServer() {
   } catch (_) {}
   return 'http://127.0.0.1:3212';
 }
-const API_OVERRIDE_KEY = 'tangtang_api_base_override';
+const API_OVERRIDE_KEY = 'mengnv_api_base_override';
 function apiBaseOverride() {
   try {
     const q = new URLSearchParams(location.search).get('api');
@@ -21827,11 +22295,14 @@ musicAudio.addEventListener('error', () => {
 /* =========================================================
    表情包 App（公共库 + 每个梦角独立库，只支持上传图片）
    ========================================================= */
-let bqLib = 'public';
-
-function bqLibs() {
-  return [{ id: 'public', name: '公共' }].concat(getContacts().map(c => ({ id: c.id, name: c.name })));
-}
+/* =========================================================
+   表情包 App（公共库 + 梦角专属库，只支持上传图片）
+   公共：我和梦角都能用，会出现在聊天表情面板
+   梦角专属：只有梦角会用，不出现在聊天表情面板，所有梦角共用
+   ========================================================= */
+let bqTab = 'public';   // public = 公共，char = 梦角专属
+function bqCurList() { return bqTab === 'char' ? getCharBq() : getMyBq(); }
+function bqCurLabel() { return bqTab === 'char' ? '梦角专属' : '公共'; }
 
 function renderBq() {
   appTitle.textContent = '表情包';
@@ -21839,10 +22310,13 @@ function renderBq() {
   appAction.textContent = '＋';
   appAction.onclick = showAddSticker;
   appBody.className = 'app-body bq-app';
-
-  const arr = getMyBq();
+  const pub = getMyBq(), chr = getCharBq();
+  const arr = bqTab === 'char' ? chr : pub;
+  const tabs = [['public', '公共', pub.length], ['char', '梦角专属', chr.length]].map(([id, name, n]) =>
+    `<button class="bq-tab${bqTab === id ? ' on' : ''}" data-bqtab="${id}">${name}<i>${n}</i></button>`).join('');
   appBody.innerHTML = `
-    <div class="bq-sec-head"><b>我的表情</b><span>${arr.length} 张</span></div>
+    <div class="bq-tabs">${tabs}</div>
+    <div class="bq-sec-head"><b>${bqCurLabel()}表情</b><span>${arr.length} 张</span></div>
     <div class="bq-grid2">
       <button class="bq-cell add" id="bqCellAdd" title="添加表情"><span>＋</span></button>
       ${arr.map(s => `<div class="bq-cell" data-bqid="${s.id}">
@@ -21851,16 +22325,18 @@ function renderBq() {
       </div>`).join('')}
     </div>
     ${arr.length ? '' : '<div class="bq-empty">点虚线框里的 ＋ 添加表情</div>'}
-    <div class="bq-note">这里的表情会出现在聊天输入框下方的表情面板里</div>`;
-
-  document.getElementById('bqCellAdd').onclick = () => bqUploadMy(() => renderBq());
+    <div class="bq-note">${bqTab === 'char'
+      ? '梦角专属：只有梦角会用，不会出现在你的聊天表情面板；所有梦角共用这一组。'
+      : '公共表情：你和梦角都能用，也会出现在聊天输入框下方的表情面板里。'}</div>`;
+  appBody.querySelectorAll('[data-bqtab]').forEach(b => b.onclick = () => { bqTab = b.dataset.bqtab; renderBq(); });
+  document.getElementById('bqCellAdd').onclick = () => bqUploadTo(bqTab, () => renderBq());
   appBody.querySelectorAll('[data-bqid]').forEach(el => {
     el.addEventListener('click', () => showBqPreview(el.dataset.bqid));
   });
   appBody.querySelectorAll('[data-bqdel]').forEach(btn => {
     btn.addEventListener('click', e => {
       e.stopPropagation();
-      deleteMyBq(btn.dataset.bqdel);
+      if (bqTab === 'char') deleteCharBq(btn.dataset.bqdel); else deleteMyBq(btn.dataset.bqdel);
       renderBq();
       showToast('已删除');
     });
@@ -21869,34 +22345,25 @@ function renderBq() {
 }
 
 function showBqPreview(id) {
-  const s = getMyBq().find(x => x.id === id);
+  const s = bqCurList().find(x => x.id === id);
   if (!s) return;
+  const isChar = bqTab === 'char';
   showModal(`<div class="modal-title">${escHTML(s.name || '表情')}</div>
     <div class="bq-prev"><img src="${escHTML(imgSrc(s.image))}" alt=""></div>
-    <div class="rp-note" style="text-align:center;margin:0 0 10px">聊天里点这个表情就能直接发送</div>
+    <div class="rp-note" style="text-align:center;margin:0 0 10px">${isChar ? '梦角专属表情，只有梦角会在回复里使用' : '聊天里点这个表情就能直接发送'}</div>
     <button class="btn-ghost" id="bqPrevDel" style="color:#c07a86">删除这个表情</button>
     <button class="btn-ghost" id="bqPrevClose">关闭</button>`);
   document.getElementById('bqPrevClose').onclick = hideModal;
   document.getElementById('bqPrevDel').onclick = () => {
-    deleteMyBq(id);
+    if (isChar) deleteCharBq(id); else deleteMyBq(id);
     hideModal();
     renderBq();
     showToast('已删除');
   };
 }
 
-function addStickerToLib(sticker) {
-  const arr = getBqLib(bqLib);
-  arr.push(sticker);
-  saveBqLib(bqLib, arr);
-}
-function deleteSticker(id) {
-  saveBqLib(bqLib, getBqLib(bqLib).filter(s => s.id !== id));
-  renderBq();
-}
-
 function showAddSticker() {
-  showModal(`<div class="modal-title">添加表情包</div>
+  showModal(`<div class="modal-title">添加表情包 · ${bqCurLabel()}</div>
     <button class="add-choice bq-add-choice" id="bqAddUpload">
       <span class="ac-icon">🖼️</span>
       <span class="ac-label">上传图片<small>从相册选择，可一次多张</small></span>
@@ -21907,13 +22374,22 @@ function showAddSticker() {
       <span class="ac-label">链接添加<small>图片链接 + 表情包名称，一行一个</small></span>
       <span class="ac-arrow">›</span>
     </button>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">当前分组：${bqCurLabel()}。切到「梦角专属」上传的表情只有梦角会用。</div>
     <button class="btn-ghost" id="bqAddCancel">取消</button>`);
   document.getElementById('bqAddCancel').onclick = hideModal;
   document.getElementById('bqAddUpload').onclick = () => {
     hideModal();
-    bqUploadMy(() => renderBq());
+    bqUploadTo(bqTab, () => renderBq());
   };
-  document.getElementById('bqAddLink').onclick = () => { hideModal(); showMyBqLinkAdd(() => renderBq()); };
+  document.getElementById('bqAddLink').onclick = () => { hideModal(); showBqLinkAdd(bqTab, () => renderBq()); };
+}
+
+function bqUploadTo(tab, cb) {
+  uploadStickersMulti((imgs, failed) => {
+    if (tab === 'char') addCharBq(imgs); else addMyBq(imgs);
+    if (cb) cb();
+    showToast(failed ? ('已添加 ' + imgs.length + ' 张，' + failed + ' 张失败') : ('已添加 ' + imgs.length + ' 张'));
+  });
 }
 
 /* 链接添加表情包：每行「图片链接 + 表情包名称」 */
@@ -21952,8 +22428,9 @@ function parseBqLinkLine(line) {
   name = name.replace(/^[+＋]\s*/, '').replace(/\s+/g, ' ').slice(0, 30);
   return { url, name };
 }
-function showAddStickerByLink() {
-  showModal(`<div class="modal-title">链接添加表情包</div>
+function showBqLinkAdd(tab, cb) {
+  const label = tab === 'char' ? '梦角专属' : '公共';
+  showModal(`<div class="modal-title">链接添加表情包 · ${label}</div>
     <div class="rp-note" style="text-align:left;margin:-4px 0 10px">每行一个：图片链接 + 表情包名称<br>可以一次粘贴多行，空行会自动忽略</div>
     <textarea class="field bq-link-area" id="bqLinkText" placeholder="https://example.com/cat.png 小猫&#10;https://example.com/dog.png 小狗"></textarea>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">分隔符可以用空格、中文逗号、| 或 +；没写名称会自动用文件名</div>
@@ -21964,7 +22441,7 @@ function showAddStickerByLink() {
     const raw = document.getElementById('bqLinkText').value || '';
     const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     if (!lines.length) { showToast('请先粘贴图片链接'); return; }
-    const arr = getBqLib(bqLib);
+    const arr = tab === 'char' ? getCharBq() : getMyBq();
     const seen = new Set(arr.map(s => s.image));
     const added = [];
     const badLines = [];
@@ -21975,7 +22452,7 @@ function showAddStickerByLink() {
       if (seen.has(item.url)) { dup++; return; }
       seen.add(item.url);
       arr.push({
-        id: 'bq' + Date.now().toString(36) + added.length + Math.random().toString(36).slice(2, 4),
+        id: (tab === 'char' ? 'cbq' : 'bq') + Date.now().toString(36) + added.length + Math.random().toString(36).slice(2, 4),
         image: item.url,
         name: item.name,
       });
@@ -21987,7 +22464,7 @@ function showAddStickerByLink() {
       else showToast('没有可添加的内容');
       return;
     }
-    saveBqLib(bqLib, arr);
+    if (tab === 'char') saveCharBq(arr); else saveMyBq(arr);
     renderBq();
     if (badLines.length) {
       const ta = document.getElementById('bqLinkText');
@@ -22090,7 +22567,7 @@ function momentPostText(contactId) {
   const cards = getAllCardsForContact(contactId, 'moment');
   if (!cards.length) return '今天也要开心呀 ♡';
   if (st.momentMultiCard && cards.length >= 2) {
-    const min = Math.max(2, Math.min(10, Math.round(+st.momentPostCardMin || 2)));
+    const min = Math.max(1, Math.min(10, Math.round(+st.momentPostCardMin || 1)));
     const max = Math.max(min, Math.min(10, Math.round(+st.momentPostCardMax || min)));
     const n = Math.min(cards.length, min + Math.floor(Math.random() * (max - min + 1)));
     const arr = cards.slice();
@@ -22099,7 +22576,7 @@ function momentPostText(contactId) {
       const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
     const picked = arr.slice(0, n);
-    if (picked.length >= 2) return picked.map(z => (z.emoji ? z.emoji + ' ' : '') + z.text).join(st.momentOnePerLine ? '\n' : '。');
+    if (picked.length >= 1) return picked.map(z => (z.emoji ? z.emoji + ' ' : '') + z.text).join(st.momentOnePerLine ? '\n' : '。');
   }
   const z = cards[Math.floor(Math.random() * cards.length)];
   return (z.emoji ? z.emoji + ' ' : '') + z.text;
@@ -22108,13 +22585,13 @@ function momentCommentText(contactId) {
   const st = getSettings();
   const stickerRate = Math.max(0, Math.min(100, st.momentStickerRate ?? 30));
   if (st.momentSticker && Math.random() * 100 < stickerRate) {
-    const pool = getAllBqForContact(contactId).concat(getMyBq()).filter(b => b.image);
+    const pool = getAllBqForContact(contactId).filter(b => b.image);
     if (pool.length) return { image: pool[Math.floor(Math.random() * pool.length)].image };
   }
   const cards = getAllCardsForContact(contactId, 'moment');
   if (!cards.length) return { text: '我在呢 ♡' };
   if (st.momentMultiCard) {
-    let min = Math.max(2, Math.min(10, Math.round(+st.momentCardMin || 2)));
+    let min = Math.max(1, Math.min(10, Math.round(+st.momentCardMin || 1)));
     let max = Math.max(min, Math.min(10, Math.round(+st.momentCardMax || min)));
     const n = Math.min(cards.length, min + Math.floor(Math.random() * (max - min + 1)));
     const arr = cards.slice();
@@ -22123,8 +22600,8 @@ function momentCommentText(contactId) {
       const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
     const picked = arr.slice(0, n);
-    if (picked.length >= 2) {
-      return { text: picked.map(z => (z.emoji ? z.emoji + ' ' : '') + z.text).join(st.momentOnePerLine ? '\n' : '，') };
+    if (picked.length >= 1) {
+      return { text: picked.map(z => (z.emoji ? z.emoji + ' ' : '') + z.text).join('，') };
     }
   }
   const z = cards[Math.floor(Math.random() * cards.length)];
@@ -22194,9 +22671,7 @@ function notifyMomentPost(c, post) {
   const text = post && post.text ? post.text : '发了一条朋友圈';
   showIncomingBanner(c.id, `📷 ${c.name} 发了朋友圈${atMe ? '，@了你' : ''}`, text, 'moment');
   const bg = getBgState();
-  if (bg.notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification(`${c.name} 发了朋友圈`, { body: String(text).slice(0, 90), tag: 'moment-' + c.id }); } catch (_) {}
-  }
+  if (bg.notify && document.hidden) bgNotify(`${c.name} 发了朋友圈`, text, 'moment-' + c.id);
 }
 function clearMomentNotices() {
   const cs = getContacts();
@@ -23306,22 +23781,22 @@ function showMomentSettings() {
     <div id="msMultiRows" style="${st.momentMultiCard ? '' : 'opacity:0.45'}">
       <div class="set-row">
         <span class="set-label">发圈最少字卡</span>
-        <input type="range" min="2" max="10" id="msPostCardMin" value="${st.momentPostCardMin ?? 2}">
-        <span class="set-val" id="msPostCardMinVal">${st.momentPostCardMin ?? 2}张</span>
+        <input type="range" min="1" max="10" id="msPostCardMin" value="${st.momentPostCardMin ?? 1}">
+        <span class="set-val" id="msPostCardMinVal">${st.momentPostCardMin ?? 1}张</span>
       </div>
       <div class="set-row">
         <span class="set-label">发圈最多字卡</span>
-        <input type="range" min="2" max="10" id="msPostCardMax" value="${st.momentPostCardMax ?? 3}">
+        <input type="range" min="1" max="10" id="msPostCardMax" value="${st.momentPostCardMax ?? 3}">
         <span class="set-val" id="msPostCardMaxVal">${st.momentPostCardMax ?? 3}张</span>
       </div>
       <div class="set-row">
         <span class="set-label">评论最少字卡</span>
-        <input type="range" min="2" max="10" id="msCardMin" value="${st.momentCardMin ?? 2}">
-        <span class="set-val" id="msCardMinVal">${st.momentCardMin ?? 2}张</span>
+        <input type="range" min="1" max="10" id="msCardMin" value="${st.momentCardMin ?? 1}">
+        <span class="set-val" id="msCardMinVal">${st.momentCardMin ?? 1}张</span>
       </div>
       <div class="set-row">
         <span class="set-label">评论最多字卡</span>
-        <input type="range" min="2" max="10" id="msCardMax" value="${st.momentCardMax ?? 3}">
+        <input type="range" min="1" max="10" id="msCardMax" value="${st.momentCardMax ?? 3}">
         <span class="set-val" id="msCardMaxVal">${st.momentCardMax ?? 3}张</span>
       </div>
     </div>
@@ -23330,7 +23805,7 @@ function showMomentSettings() {
       <span class="set-label">一句话一行</span>
       <span class="switch${st.momentOnePerLine ? ' on' : ''}" id="msOneLine"><i></i></span>
     </div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">开启后，多字卡发圈/评论会每张卡单独一行，不再用「。」「，」连接。</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">开启后，多字卡发朋友圈会每张卡单独一行；评论和回复固定用「，」连接，不再一句话一行。</div>
     <div class="set-row">
       <span class="set-label">使用表情包</span>
       <span class="switch${st.momentSticker ? ' on' : ''}" id="msSticker"><i></i></span>
@@ -23405,7 +23880,7 @@ function showMomentSettings() {
   };
   const cardMin = document.getElementById('msCardMin');
   const cardMax = document.getElementById('msCardMax');
-  const clampCard = v => Math.max(2, Math.min(10, Math.round(+v || 2)));
+  const clampCard = v => Math.max(1, Math.min(10, Math.round(+v || 1)));
   const refreshMomentCards = () => {
     document.getElementById('msCardMinVal').textContent = s.momentCardMin + '张';
     document.getElementById('msCardMaxVal').textContent = s.momentCardMax + '张';
@@ -24604,11 +25079,11 @@ function scheduleMallAutoRefresh() {
 function maybeMallCatchUp() {
   /* 老版本的「每天自动更新」默认开启，会在启动时偷偷调用 AI；升级后先关一次，用户可在商城设置里重新开启 */
   try {
-    if (!localStorage.getItem('tangtang_mall_auto_migrated_v1')) {
+    if (!localStorage.getItem('mengnv_mall_auto_migrated_v1')) {
       const old = getMallData();
       old.settings.autoDaily = false;
       saveMallData(old);
-      localStorage.setItem('tangtang_mall_auto_migrated_v1', '1');
+      localStorage.setItem('mengnv_mall_auto_migrated_v1', '1');
     }
   } catch (_) {}
   const d = getMallData();
@@ -24715,7 +25190,7 @@ const AI_DEFAULT_KEY = 'sk-31KnGeyiEcrybvOB3e4RGzqK4mfQrdu66mXppS7rgLJjP8Th';
 const AI_DEFAULT_MODEL = 'deepseek-v4.1-flash-1017';
 const AI_LEGACY_DEFAULT_KEY = 'sk-lqnajaguxyreyhynepkyqcxkpmznrzjgcaiasrwbgssjbuas';
 const AI_DAILY_LIMIT = 20;
-const AI_DAILY_KEY = 'tangtang_ai_daily';
+const AI_DAILY_KEY = 'mengnv_ai_daily';
 function aiTodayKey() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -25819,7 +26294,7 @@ function showCalEventEditor(id, presetDate) {
   const cur = ev || { id: '', title: '', date: presetDate || calKey(new Date()), mode: 'countdown', repeat: true, color: 'pink', icon: '❤️', note: '' };
   showModal(`
     <div class="modal-title">${ev ? '编辑纪念日' : '添加纪念日'}</div>
-    <input class="field" id="cevTitle" placeholder="名称，例如：和阿凛在一起" maxlength="20" value="${escHTML(cur.title)}">
+    <input class="field" id="cevTitle" placeholder="名称，例如：和秦彻在一起" maxlength="20" value="${escHTML(cur.title)}">
     <input class="field" type="date" id="cevDate" value="${escHTML(cur.date)}">
     <div class="stm-row">
       <button class="stm-btn ${cur.mode === 'countdown' ? 'primary' : ''}" data-cevmode="countdown">倒数（还有）</button>
@@ -28812,17 +29287,17 @@ function xhsCategoryQuery(tab) {
   return ({ '推荐': '日常', 'RED': '穿搭', '直播': '直播', '热点': '热点', '短剧': '短剧', '求助': '求助' })[tab] || '日常';
 }
 function xhsSocialCacheGet(key) {
-  const all = storeGet('tangtang_xhs_cache', {});
+  const all = storeGet('mengnv_xhs_cache', {});
   const hit = all[key];
   if (hit && Date.now() - hit.time < 10 * 60 * 1000) return hit.items;
   return null;
 }
 function xhsSocialCacheSet(key, items) {
-  const all = storeGet('tangtang_xhs_cache', {});
+  const all = storeGet('mengnv_xhs_cache', {});
   all[key] = { time: Date.now(), items };
   const keys = Object.keys(all);
   if (keys.length > 30) keys.slice(0, keys.length - 30).forEach(k => delete all[k]);
-  storeSet('tangtang_xhs_cache', all);
+  storeSet('mengnv_xhs_cache', all);
 }
 function xhsNormalizeSocial(row) {
   const post = (row && row.post) || row || {};
@@ -32044,7 +32519,7 @@ function mtOpenPwdPad(opts) {
       <button class="mt-pwd-x" id="mtPwdX">×</button>
       <div class="mt-pwd-title">${escHTML(opts.title || '确认付款')}</div>
       ${amount ? `<div class="mt-pwd-amount">¥${mtMoney(amount)}</div>` : ''}
-      <div class="mt-pwd-card"><span>付款卡 · ${escHTML(getSettings().myName || '小梦')}</span><b>余额 ¥${mtMoney(getAssets().mine)}</b></div>
+      <div class="mt-pwd-card"><span>付款卡 · ${escHTML(getSettings().myName || '糖糖')}</span><b>余额 ¥${mtMoney(getAssets().mine)}</b></div>
       <div class="mt-pwd-tip">${tip}</div>
       <div class="mt-pwd-dots">${Array.from({ length: 6 }, (_, i) => `<i class="${i < buf.length ? 'on' : ''}"></i>`).join('')}</div>
       <button class="mt-pwd-forgot" id="mtPwdForgot">忘记密码？点这里重置</button>
@@ -32679,7 +33154,7 @@ function showMtStoreEditor() {
   showModal(`<div class="mt-store-editor">
     <div class="modal-title">${s ? '编辑店铺' : '开一家店'}</div>
     <div class="asst-field-label">店名</div>
-    <input class="field" id="mtShopName" value="${escHTML(s ? s.name : '')}" placeholder="例如：小梦的小厨房" maxlength="16">
+    <input class="field" id="mtShopName" value="${escHTML(s ? s.name : '')}" placeholder="例如：糖糖的小厨房" maxlength="16">
     <div class="asst-field-label">招牌 emoji</div>
     <input class="field" id="mtShopSign" value="${escHTML(s ? s.emoji : '🏮')}" maxlength="4" placeholder="🏮">
     <div class="asst-field-label">分类</div>
@@ -33285,7 +33760,7 @@ function showAsstPersonaEditor(id) {
   showModal(`<div class="modal-title">${p ? '编辑人设' : '新建人设'}</div>
     <div class="rp-note" style="text-align:left;margin:-4px 0 8px">填得越具体，写出来的话越像 Ta。只有名称是必填。</div>
     <div class="asst-field-label">名称</div>
-    <input class="field" id="asstPName" value="${escHTML(cur.name)}" placeholder="例如：阿凛" maxlength="20" list="asstPNames">
+    <input class="field" id="asstPName" value="${escHTML(cur.name)}" placeholder="例如：秦彻" maxlength="20" list="asstPNames">
     <datalist id="asstPNames">${names.map(n => `<option value="${escHTML(n)}"></option>`).join('')}</datalist>
     <div class="asst-field-label">关系 / 身份</div>
     <input class="field" id="asstPRelation" value="${escHTML(cur.relation)}" placeholder="例如：已确认关系的恋人 / 丈夫 / 龙族首领" maxlength="40">
@@ -35935,17 +36410,17 @@ function getDyData() {
 function saveDyData(v) { storeSet(LS.douyin, v); }
 function dyKey() { return xhsSocialKey(); }
 function dyCacheGet(key) {
-  const all = storeGet('tangtang_dy_cache', {});
+  const all = storeGet('mengnv_dy_cache', {});
   const hit = all[key];
   if (hit && Date.now() - hit.time < 10 * 60 * 1000) return hit.items;
   return null;
 }
 function dyCacheSet(key, items) {
-  const all = storeGet('tangtang_dy_cache', {});
+  const all = storeGet('mengnv_dy_cache', {});
   all[key] = { time: Date.now(), items };
   const keys = Object.keys(all);
   if (keys.length > 20) keys.slice(0, keys.length - 20).forEach(k => delete all[k]);
-  storeSet('tangtang_dy_cache', all);
+  storeSet('mengnv_dy_cache', all);
 }
 function dyNormalizeSocial(row) {
   const post = (row && row.post) || row || {};
@@ -38166,7 +38641,7 @@ function nukeAllData() {
   const keys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.indexOf('tangtang_') === 0) keys.push(k);
+    if (k && k.indexOf('mengnv_') === 0) keys.push(k);
   }
   keys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
   location.reload();
@@ -38215,7 +38690,8 @@ function storageKeyLabel(k) {
   map[LS.zikaFunc] = '功能字卡';
   map[LS.biaoqing] = '公共表情包';
   map[LS.bqContacts] = '梦角表情包';
-  map[LS.myBq] = '聊天表情';
+  map[LS.myBq] = '公共表情';
+  map[LS.charBq] = '梦角专属表情';
   map[LS.moments] = '朋友圈';
   map[LS.letters] = '信件';
   map[LS.cal] = '日历';
@@ -38244,7 +38720,7 @@ function storageKeyLabel(k) {
   map[LS.meituan] = '美团外卖';
   if (map[k]) return map[k];
   const g = DATA_GROUPS.find(x => x.keys.includes(k));
-  return g ? g.name : k.replace(/^tangtang_/, '');
+  return g ? g.name : k.replace(/^mengnv_/, '');
 }
 function storageBrowserName() {
   const ua = navigator.userAgent || '';
@@ -38269,7 +38745,8 @@ function storageCounts() {
   const bqObj = storeGet(LS.bqContacts, {}) || {};
   const bq = (Array.isArray(pubBq) ? pubBq.length : 0)
     + Object.keys(bqObj).reduce((n, id) => n + (Array.isArray(bqObj[id]) ? bqObj[id].length : 0), 0)
-    + (Array.isArray(getMyBq()) ? getMyBq().length : 0);
+    + (Array.isArray(getMyBq()) ? getMyBq().length : 0)
+    + (Array.isArray(getCharBq()) ? getCharBq().length : 0);
   const zika = getZika().reduce((n, c) => n + ((c.cards || []).length), 0);
   return {
     contacts: getContacts().length,
@@ -39341,7 +39818,7 @@ function endShare(msg) {
 /* =========================================================
    云同步（跨浏览器）
    ========================================================= */
-const SYNC_CFG_KEY = 'tangtang_sync_cfg';
+const SYNC_CFG_KEY = 'mengnv_sync_cfg';
 let syncBusy = false;
 let syncTimer = null;
 function getSyncCfg() {
@@ -39442,7 +39919,7 @@ function clearLocalRecords() {
       try { localStorage.removeItem(k); } catch (_) {}
     });
   } catch (_) {}
-  try { indexedDB.deleteDatabase('tangtang_asset_db_v1'); } catch (_) {}
+  try { indexedDB.deleteDatabase('mengnv_asset_db_v1'); } catch (_) {}
 }
 function showCloudSyncSettings() {
   const cfg = getSyncCfg();
@@ -40239,6 +40716,7 @@ scheduleMallAutoRefresh();
 maybeMallCatchUp();
 initBackgroundMessaging();
 initMomentAutoPosting();
+try { initServiceWorker(); } catch (_) {}
 initRandomRecommendations();
 try { initMemoReminders(); } catch (_) {}
 
@@ -40382,8 +40860,8 @@ window.addEventListener('pagehide', () => {
     if (payload.assets) {
       importAssetPack(payload.assets).then(() => {
         try { localStorage.removeItem(ASSET_MIGRATED_KEY); } catch (_) {}
-        if (!sessionStorage.getItem('tt_hydrated_once')) {
-          try { sessionStorage.setItem('tt_hydrated_once', '1'); } catch (_) {}
+        if (!sessionStorage.getItem('mn_hydrated_once')) {
+          try { sessionStorage.setItem('mn_hydrated_once', '1'); } catch (_) {}
           location.reload();
         }
       }).catch(() => {});
