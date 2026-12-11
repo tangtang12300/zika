@@ -1,0 +1,7 @@
+name = "zika-api"
+main = "proxy-only-worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["allow_custom_ports"]
+
+[vars]
+MEDIA_ORIGIN = "http://121.41.5.231.sslip.io:3212"
