@@ -8965,6 +8965,13 @@ async function fetchPushPending(force) {
       if (msg.type === 'sticker' && !msg.image) return;
       if (msg.type === 'text' && !msg.text) return;
       addMsg(it.cid, msg);
+      /* 服务器回复已经到了，说明对方看过了：把「我」的消息标成已读 */
+      try { markRead(it.cid); } catch (_) {}
+      if (typingId === it.cid) {
+        typingId = null;
+        typingName = null;
+      }
+      if (serverReplyKeys[it.cid]) delete serverReplyKeys[it.cid];
       added.push(it.id);
     });
     if (added.length) {
@@ -14961,6 +14968,7 @@ async function scheduleServerReply(c, msgs, sec) {
   const st = getSettings();
   const waitSec = Math.max(1, randomReplyDelay(st));
   let at = Date.now() + sec * 1000 + waitSec * 1000;
+  const firstDue = at;
   const items = [];
   for (const m of msgs) {
     /* 服务器推送只承载文字，表情/图片留在本地处理，避免把大图写进服务器 */
@@ -14993,7 +15001,7 @@ async function scheduleServerReply(c, msgs, sec) {
     });
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
-    return { key };
+    return { key, due: firstDue };
   } catch (_) {
     return null;
   }
@@ -15001,6 +15009,7 @@ async function scheduleServerReply(c, msgs, sec) {
 async function scheduleRoundReply(c) {
   if (!c) return;
   if (roundReplyTimer) { clearTimeout(roundReplyTimer); roundReplyTimer = null; }
+  if (typingId === c.id) { typingId = null; typingName = null; }
   const st = getSettings();
   const sec = Math.max(1, Math.min(30, Number(st.roundGapSec) || 3));
   /* 开启手机通知后：一對一回复交给服务器按时推送，网页关了也能回 */
@@ -15011,6 +15020,24 @@ async function scheduleRoundReply(c) {
       const planned = await scheduleServerReply(c, msgs, sec);
       if (planned) {
         serverReplyKeys[c.id] = planned.key;
+        const firstDue = planned.due || Date.now();
+        const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id;
+        /* 快到回复时间时显示“正在输入” */
+        setTimeout(() => {
+          if (serverReplyKeys[c.id] !== planned.key) return;
+          if (!inChat() || typingId) return;
+          typingId = c.id;
+          typingName = null;
+          paintChatTypingTitle();
+        }, Math.max(0, firstDue - Date.now() - 2200));
+        /* 如果推送迟迟没到，收掉输入动画，避免一直显示 */
+        setTimeout(() => {
+          if (serverReplyKeys[c.id] !== planned.key) return;
+          if (typingId !== c.id) return;
+          typingId = null;
+          typingName = null;
+          if (inChat()) renderChat();
+        }, Math.max(0, firstDue - Date.now()) + 10000);
         return;
       }
     }
