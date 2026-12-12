@@ -5196,6 +5196,18 @@
   .ai-actions button + button { border-left: 1px solid #f0f2f6; }
   .ai-actions svg { width: 15px; height: 15px; }
   .ai-model-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ai-model-list {
+    display: flex; flex-direction: column; gap: 4px; margin-top: 8px;
+    max-height: 220px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px; border: 1px solid #edf1f6; border-radius: 11px; background: #fbfdff;
+  }
+  .ai-model-list button {
+    width: 100%; flex-shrink: 0; text-align: left; padding: 8px 10px; border: none; border-radius: 8px;
+    background: #f5f8fc; color: var(--text); font-size: 10.5px; font-family: inherit; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ai-model-list button.on { background: #eef6fd; color: var(--blue-deep); font-weight: 700; }
+  .ai-model-empty { font-size: 10px; color: var(--text-soft); text-align: center; padding: 14px 8px; }
   .ai-model-chips button { height: 25px; padding: 0 9px; border: 1px solid #dce5ef; border-radius: 13px; background: #f7fafd; color: var(--text-soft); font-size: 9.5px; font-family: inherit; cursor: pointer; }
   .ai-model-chips button.on { border-color: var(--blue-deep); color: var(--blue-deep); background: #eef6fd; }
   .ai-note { font-size: 9.5px; color: var(--text-soft); line-height: 1.6; margin-top: 8px; }
@@ -9132,8 +9144,10 @@ function checkBgProactive() {
   const cfg = bgRateConf();
   /* 用户刚回复过：停止后台计时，静默 N 分钟后再说 */
   if (s.lastUserAt && now - s.lastUserAt < cfg.silence) return;
+  /* 一个间隔里的 M 条，按 间隔/M 均匀分散，不会一次发完 */
+  const step = Math.max(30000, cfg.interval / Math.max(1, cfg.batch));
   if (!s.nextAt) {
-    s.nextAt = now + cfg.interval;
+    s.nextAt = now + step * (0.8 + Math.random() * 0.4);
     saveBgState(s);
     return;
   }
@@ -9143,29 +9157,18 @@ function checkBgProactive() {
     !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id)
   );
   if (!candidates.length) {
-    s.nextAt = now + Math.min(cfg.interval, 5 * 60000);
+    s.nextAt = now + Math.min(step, 5 * 60000);
     saveBgState(s);
     return;
   }
   const c = candidates[Math.floor(Math.random() * candidates.length)];
-  const count = Math.max(1, Math.min(20, cfg.batchSize));
-  for (let i = 0; i < count; i++) {
-    const m = buildReplies(c.id, 1)[0];
-    if (!m) break;
-    m.time = now + i * 2500;
+  const m = buildReplies(c.id, 1)[0];
+  if (m) {
+    m.time = now;
     m.proactive = true;
-    if (i === 0) {
-      addMsg(c.id, m);
-    } else {
-      setTimeout(() => {
-        const bg = getBgState();
-        if (!bg.enabled) return;
-        if (bg.lastUserAt && Date.now() - bg.lastUserAt < (bg.silenceMin || 10) * 60000) return;
-        addMsg(c.id, m);
-      }, i * 2500);
-    }
+    addMsg(c.id, m);
   }
-  s.nextAt = now + cfg.interval * (0.8 + Math.random() * 0.4);
+  s.nextAt = now + step * (0.8 + Math.random() * 0.4);
   saveBgState(s);
 }
 function checkPeriodReminder() {
@@ -9304,12 +9307,12 @@ function showBackgroundSettings() {
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">开启后由香港服务器通过 Web Push 发通知，手机息屏或退出网页也能收到。iPhone 需要 iOS 16.4+ 并先「添加到主屏幕」；安卓 Chrome 可以直接开。主动消息会按上面的频率由服务器分散发送。</div>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">iPhone 用 Safari：分享 → 添加到主屏幕；安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。必须用 HTTPS 打开才能安装和弹通知。</div>
     <div class="set-group">
-      <div class="set-group-head"><span>主动消息间隔</span><b id="bgIntervalVal">${s.intervalMin} 分钟一次</b></div>
+      <div class="set-group-head"><span>主动消息间隔</span><b id="bgIntervalVal">${s.intervalMin} 分钟 · ${s.batchSize} 条</b></div>
       <input type="range" min="1" max="1440" step="1" id="bgInterval" value="${s.intervalMin}" data-suffix="分钟">
       <div class="set-sub-row">
-        <span class="sub-label">每次条数</span>
+        <span class="sub-label">周期条数</span>
         <input type="range" min="1" max="20" id="bgBatch" value="${s.batchSize}" data-suffix="条">
-        <span class="set-val" id="bgBatchVal">${s.batchSize} 条</span>
+        <span class="set-val" id="bgBatchVal">${s.batchSize} 条/周期</span>
       </div>
       <div class="set-sub-row">
         <span class="sub-label">静默</span>
@@ -9317,7 +9320,7 @@ function showBackgroundSettings() {
         <span class="set-val" id="bgSilenceVal">${s.silenceMin} 分钟</span>
       </div>
     </div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">用户回复后暂停后台计时，静默 N 分钟后再继续；正常聊天和梦角回复不受频率限制。每次到点会连续发「每次条数」条，间隔几秒。</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">用户回复后暂停后台计时，静默 N 分钟后再继续；正常聊天和梦角回复不受频率限制。每个间隔的 M 条会均匀分散在整个间隔里发，不会一次性发完。</div>
     <button class="btn-ghost" id="bgTestBtn" style="height:34px;font-size:11px">测试一条主动消息</button>
     <button class="btn-primary" id="bgClose">保存并关闭</button>`);
   const enabled = document.getElementById('bgEnabled');
@@ -9326,8 +9329,8 @@ function showBackgroundSettings() {
   const bgBatch = document.getElementById('bgBatch');
   const bgSilence = document.getElementById('bgSilence');
   const refreshBgRate = () => {
-    document.getElementById('bgIntervalVal').textContent = s.intervalMin + ' 分钟一次';
-    document.getElementById('bgBatchVal').textContent = s.batchSize + ' 条';
+    document.getElementById('bgIntervalVal').textContent = s.intervalMin + ' 分钟 · ' + s.batchSize + ' 条';
+    document.getElementById('bgBatchVal').textContent = s.batchSize + ' 条/周期';
     document.getElementById('bgSilenceVal').textContent = s.silenceMin + ' 分钟';
   };
   enabled.onclick = () => { enabled.classList.toggle('on'); s.enabled = enabled.classList.contains('on'); saveBgState(s); };
@@ -13782,6 +13785,8 @@ function renderChat() {
   /* 不用只依赖 scroll 事件：渲染这一刻列表明显不在底部，就按「正在看历史」处理 */
   const prevGap = prevMsgsEl ? (prevMsgsEl.scrollHeight - prevMsgsEl.scrollTop - prevMsgsEl.clientHeight) : 0;
   const wasReading = !switchedChat && (chatReading || prevGap > 120);
+  /* 用户正在输入时，保留原输入框 DOM，避免重建导致键盘收起 */
+  const preserveInput = !!(prevInput && draftFocus && !switchedChat);
   if (typingId === c.id) {
     appTitle.classList.remove('chat-title');
     appTitle.textContent = typingName ? typingName + '正在输入中…' : '对方正在输入中…';
@@ -13833,7 +13838,7 @@ function renderChat() {
     </div>` : '';
   const quoteBar = replyQuote ? `<div class="quote-bar"><span>引用 ${escHTML(senderNameOf(replyQuote))}：${escHTML(msgPlainText(replyQuote))}</span><button id="quoteCancel">✕</button></div>` : '';
 
-  appBody.innerHTML = `
+  const chatHTML = `
     ${pinBar}
     ${multiBar}
     <div class="chat-msgs" id="chatMsgs">
@@ -13877,6 +13882,34 @@ function renderChat() {
       <div class="cs-grid" id="csGrid"></div>
     </div>
 `;
+
+  if (preserveInput) {
+    const oldBar = prevInput.closest('.chat-input');
+    if (oldBar) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = chatHTML;
+      const placeholder = tpl.content.querySelector('.chat-input');
+      const before = document.createDocumentFragment();
+      const after = document.createDocumentFragment();
+      let seen = false;
+      Array.from(tpl.content.childNodes).forEach(node => {
+        if (node === placeholder) { seen = true; return; }
+        (seen ? after : before).appendChild(node);
+      });
+      let child = appBody.firstChild;
+      while (child) {
+        const next = child.nextSibling;
+        if (child !== oldBar) appBody.removeChild(child);
+        child = next;
+      }
+      appBody.insertBefore(before, oldBar);
+      appBody.appendChild(after);
+    } else {
+      appBody.innerHTML = chatHTML;
+    }
+  } else {
+    appBody.innerHTML = chatHTML;
+  }
 
   /* 聊天页外层不允许有滚动偏移，否则输入栏会被一起带着走 */
   appBody.scrollTop = 0;
@@ -14114,9 +14147,15 @@ function renderChat() {
   const input = document.getElementById('ciText');
   input.value = draftText;
   chatDraftMap[c.id] = draftText;
-  input.addEventListener('input', () => { chatDraftMap[c.id] = input.value; });
-  input.addEventListener('compositionstart', () => { chatComposing = true; });
-  input.addEventListener('compositionend', () => {
+  const bindInputOnce = (key, type, fn, opts) => {
+    const dk = 'mn_' + key;
+    if (input.dataset[dk]) return;
+    input.dataset[dk] = '1';
+    input.addEventListener(type, fn, opts);
+  };
+  bindInputOnce('draft', 'input', () => { chatDraftMap[c.id] = input.value; });
+  bindInputOnce('compstart', 'compositionstart', () => { chatComposing = true; });
+  bindInputOnce('compend', 'compositionend', () => {
     chatComposing = false;
     chatDraftMap[c.id] = input.value;
     if (chatComposingGuard) { clearTimeout(chatComposingGuard); chatComposingGuard = null; }
@@ -14131,10 +14170,15 @@ function renderChat() {
     input.style.height = 'auto';
     input.style.height = Math.min(96, Math.max(36, input.scrollHeight)) + 'px';
   };
-  input.addEventListener('input', growInput);
+  bindInputOnce('grow', 'input', growInput);
   growInput();
   /* 键盘开着的时候收到消息，继续保持焦点，键盘不会掉下去 */
-  if (draftFocus && draftKbOpen && !switchedChat && chatKeyboardLooksOpen(draftKbOpen)) {
+  if (preserveInput) {
+    try {
+      input.focus({ preventScroll: true });
+      if (typeof draftStart === 'number' && typeof draftEnd === 'number') input.setSelectionRange(draftStart, draftEnd);
+    } catch (_) {}
+  } else if (draftFocus && draftKbOpen && !switchedChat && chatKeyboardLooksOpen(draftKbOpen)) {
     try {
       input.focus({ preventScroll: true });
       if (typeof draftStart === 'number' && typeof draftEnd === 'number') input.setSelectionRange(draftStart, draftEnd);
@@ -14142,7 +14186,7 @@ function renderChat() {
   } else {
     chatKeyboardOpen = false;
   }
-  input.addEventListener('focus', () => {
+  bindInputOnce('focus', 'focus', () => {
     chatKeyboardOpen = true;
     const box0 = document.getElementById('chatMsgs');
     const wasNear = box0 ? (box0.scrollHeight - box0.scrollTop - box0.clientHeight < 90) : true;
@@ -14161,27 +14205,25 @@ function renderChat() {
     if (ciSendEl) ciSendEl.classList.toggle('ci-hidden', !hasText);
     if (ciPlusEl) ciPlusEl.classList.toggle('ci-hidden', hasText);
   };
-  input.addEventListener('input', updateSendMode);
+  bindInputOnce('sendmode', 'input', updateSendMode);
   updateSendMode();
-  input.addEventListener('keydown', e => {
+  bindInputOnce('keydown', 'keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendText();
     }
   });
-  input.addEventListener('focus', () => {
+  bindInputOnce('stickerfocus', 'focus', () => {
     if (!stickerPanelOpen) return;
     stickerPanelOpen = false;
     const p = document.getElementById('chatStickers');
     if (p) p.classList.add('hidden');
     document.getElementById('ciEmoji').classList.remove('active');
   });
-  input.addEventListener('blur', () => {
-    /* 重新渲染时旧输入框会被移除，这种 blur 不算用户收起键盘 */
+  bindInputOnce('blur', 'blur', () => {
     if (document.getElementById('ciText') === input) chatKeyboardOpen = false;
   });
-  input.addEventListener('pointerdown', () => {
-    /* 已经聚焦时再点是「键盘本来就开着」，不要用缩小后的高度覆盖基准 */
+  bindInputOnce('pointerdown', 'pointerdown', () => {
     if (document.activeElement === input) return;
     try {
       kbBaselineH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
@@ -26249,9 +26291,13 @@ function aiOpenAIEndpoint(base) {
   return base + '/v1/chat/completions';
 }
 function aiModelsUrls(base) {
-  if (/\/models$/.test(base)) return [base];
-  if (/\/v\d+$/.test(base)) return [base + '/models'];
-  return [base + '/v1/models', base + '/models'];
+  let b = String(base || '').trim().replace(/\/+$/, '');
+  b = b.replace(/\/chat\/completions$/i, '').replace(/\/models$/i, '');
+  const urls = [];
+  const add = u => { if (u && urls.indexOf(u) < 0) urls.push(u); };
+  if (/\/v\d+$/i.test(b)) add(b + '/models');
+  else { add(b + '/models'); add(b + '/v1/models'); }
+  return urls;
 }
 async function aiFetchModelsFromApi() {
   const st = getAiState();
@@ -26259,25 +26305,48 @@ async function aiFetchModelsFromApi() {
   const key = String(st.apiKey || '').trim();
   if (!base) throw new Error('先填写 API 地址');
   if (!key) throw new Error('先填写 API 密钥');
+  let serverErr = '';
+
+  /* 先走自己的服务器代理：自定义 API 常常不允许浏览器跨域，直连会失败 */
+  try {
+    const sBase = musicServerBase();
+    if (sBase) {
+      const r = await fetch(sBase + '/ai/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ base, key, type: st.type }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j && j.ok && Array.isArray(j.models) && j.models.length) return j.models;
+      serverErr = (j && j.message) || '';
+    }
+  } catch (_) {}
+
   if (st.type === 'gemini') {
     const r = await fetch(base + '/models?key=' + encodeURIComponent(key));
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error && j.error.message ? j.error.message : ('HTTP ' + r.status));
     return (j.models || []).map(m => String(m.name || '').replace(/^models\//, '')).filter(Boolean);
   }
-  if (st.type === 'anthropic') throw new Error('Anthropic 请手动添加模型名');
   const urls = aiModelsUrls(base);
   let lastErr = null;
   for (const u of urls) {
     try {
-      const r = await fetch(u, { headers: { Authorization: 'Bearer ' + key } });
+      const headers = {};
+      if (st.type === 'anthropic') {
+        headers['x-api-key'] = key;
+        headers['anthropic-version'] = '2023-06-01';
+      } else {
+        headers['Authorization'] = 'Bearer ' + key;
+      }
+      const r = await fetch(u, { headers });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { lastErr = new Error(j.error && j.error.message ? j.error.message : ('HTTP ' + r.status)); continue; }
       const list = (j.data || j.models || []).map(m => typeof m === 'string' ? m : (m.id || m.name || '')).filter(Boolean);
       if (list.length) return list;
     } catch (e) { lastErr = e; }
   }
-  throw lastErr || new Error('没有拉到模型');
+  throw lastErr || new Error(serverErr || '没有拉到模型');
 }
 async function aiTestConnection() {
   const st = getAiState();
@@ -26476,7 +26545,9 @@ function showAiSettings() {
       <input class="field" id="aiManualModel" placeholder="手动添加模型名" style="flex:1;margin-bottom:0;height:36px" maxlength="120">
       <button class="ai-mini" id="aiAddModel" style="height:36px;border:none;border-radius:10px;background:rgba(169,198,232,0.2);color:var(--blue-deep);font-size:10px;font-family:inherit;padding:0 12px">添加</button>
     </div>
-    <div class="ai-model-chips" id="aiModelChips">${(st.models || []).map(m => `<button data-ai-model="${escHTML(m)}" class="${st.model === m ? 'on' : ''}">${escHTML(m)}</button>`).join('')}</div>
+    <div class="ai-model-list" id="aiModelChips">${(st.models || []).length
+      ? (st.models || []).map(m => `<button data-ai-model="${escHTML(m)}" class="${st.model === m ? 'on' : ''}">${escHTML(m)}</button>`).join('')
+      : '<div class="ai-model-empty">拉取模型后，在这里上下滑动选择</div>'}</div>
     <div class="ai-note" id="aiStatus">密钥只保存在本机浏览器。点「链接测试」会真的向上游发一条测试消息：成功会显示上游回复，失败会显示上游报错。接口必须允许网页直接访问；如果浏览器拦截，请使用支持跨域的接口或代理地址。</div>
     <button class="btn-primary" id="aiSave" style="margin-top:14px">保存</button>
     <button class="btn-ghost" id="aiClose">关闭</button>`);
