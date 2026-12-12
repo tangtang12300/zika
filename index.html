@@ -26244,12 +26244,12 @@ function getAiState() {
     v.seeded = 3;
     storeSet(LS.ai, v);
   }
-  /* 旧默认模型名自动修正为新模型 */
-  if (key === AI_DEFAULT_KEY) {
+  /* 旧默认模型名自动修正为新模型；自定义 API 不要覆盖用户拉取的模型列表 */
+  if (key === AI_DEFAULT_KEY && v.type !== 'custom') {
     const model = String(v.model || '');
     if (!model || /deepseek4flash1017|DeepSeek-V4|DeepSeek 4\.1|deepseek-ai\/DeepSeek/i.test(model)) {
       v.model = AI_DEFAULT_MODEL;
-      v.models = [AI_DEFAULT_MODEL];
+      if (!Array.isArray(v.models) || !v.models.length) v.models = [AI_DEFAULT_MODEL];
       v.seeded = 3;
       storeSet(LS.ai, v);
     }
