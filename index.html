@@ -80,7 +80,7 @@
   .status-bar {
     position: relative; z-index: 5; flex-shrink: 0;
     display: flex; justify-content: space-between; align-items: center;
-    padding: calc(14px + env(safe-area-inset-top, 0px)) 26px 4px; color: #46536a; font-weight: 600; font-size: 13px;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 26px 4px; color: var(--time-color, #46536a); font-weight: 600; font-size: 13px;
   }
   .status-right { display: flex; align-items: center; gap: 6px; font-size: 13px; }
   .status-right svg { display: block; }
@@ -111,9 +111,9 @@
     text-align: center; padding: 20px 0 24px;
   }
   .time-hero .hi { font-size: 16px; font-weight: 600; color: var(--text-soft); letter-spacing: 2px; }
-  .time-hero .hi span { color: var(--blue-deep); }
-  .time-hero .clock { font-size: 92px; font-weight: 800; color: var(--text); line-height: 1; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-  .time-hero .date { font-size: 16px; color: var(--text); margin-top: 10px; font-weight: 600; }
+  .time-hero .hi span { color: var(--time-color, var(--blue-deep)); }
+  .time-hero .clock { font-size: 92px; font-weight: 800; color: var(--time-color, var(--text)); line-height: 1; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+  .time-hero .date { font-size: 16px; color: var(--time-color, var(--text)); margin-top: 10px; font-weight: 600; }
 
   .duo { display: flex; gap: 10px; margin-bottom: 12px; }
   .duo .card { flex: 1; min-width: 0; margin: 0; padding: 11px; }
@@ -129,20 +129,20 @@
   }
   .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
   .duo-top .name { font-size: 12px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .duo-top .tag { font-size: 7px; color: #fff; background: linear-gradient(135deg, #a9c6e8, #aeb8e0); padding: 0 5px; border-radius: 7px; margin-left: 3px; font-weight: 600; vertical-align: 1px; }
+  .duo-top .tag { font-size: 7px; color: #fff; background: linear-gradient(135deg, var(--widget-color, #a9c6e8), var(--widget-deep, #aeb8e0)); padding: 0 5px; border-radius: 7px; margin-left: 3px; font-weight: 600; vertical-align: 1px; }
   .duo-top .sub { font-size: 8px; color: var(--text-soft); margin-top: 1px; }
   .bubble { background: rgba(255,255,255,0.9); border-radius: 6px 12px 12px 12px; padding: 8px 10px; font-size: 11px; line-height: 1.5; color: var(--text); box-shadow: 0 3px 10px rgba(120,140,170,0.1); min-height: 44px; }
   .link-row { display: flex; align-items: center; gap: 4px; margin-top: 7px; font-size: 9px; color: var(--text-soft); }
   .link-row .heart { font-size: 11px; animation: beat 1.8s ease-in-out infinite; display: inline-block; }
   .link-row .lv { font-size: 13px; font-weight: 800; color: var(--text); }
-  .link-row .lv small { font-size: 8px; color: var(--blue-deep); font-weight: 700; }
+  .link-row .lv small { font-size: 8px; color: var(--widget-deep, var(--blue-deep)); font-weight: 700; }
   .bar { margin-top: 6px; height: 5px; border-radius: 5px; background: rgba(255,255,255,0.8); overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 87%; border-radius: 5px; background: linear-gradient(90deg, #a9c6e8, #b8c4e8); animation: fill 2.4s ease; }
+  .bar i { display: block; height: 100%; width: 87%; border-radius: 5px; background: linear-gradient(90deg, var(--widget-color, #a9c6e8), var(--widget-deep, #b8c4e8)); animation: fill 2.4s ease; }
   /* 梦角小组件 */
   .widget-switch {
     margin-left: auto; flex-shrink: 0; width: 24px; height: 24px; padding: 0;
     border-radius: 50%; border: 1px solid rgba(255,255,255,0.9);
-    background: rgba(255,255,255,0.65); color: var(--blue-deep);
+    background: rgba(255,255,255,0.65); color: var(--widget-deep, var(--blue-deep));
     display: flex; align-items: center; justify-content: center;
     font-size: 13px; line-height: 1; cursor: pointer;
     transition: transform .45s ease, background .2s;
@@ -153,7 +153,7 @@
     overflow: hidden; cursor: pointer; max-height: 64px;
   }
   .widget-count {
-    margin-left: auto; font-size: 8px; color: var(--blue-deep); white-space: nowrap;
+    margin-left: auto; font-size: 8px; color: var(--widget-deep, var(--blue-deep)); white-space: nowrap;
     background: rgba(255,255,255,0.7); padding: 1px 5px; border-radius: 7px;
   }
   .widget-flash { animation: widgetIn .34s ease; }
@@ -183,10 +183,10 @@
   .app .icon {
     width: 58px; height: 58px; border-radius: 18px;
     display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(145deg, rgba(255,255,255,0.85), rgba(232,242,250,0.6));
+    background: linear-gradient(145deg, var(--app-bg1, rgba(255,255,255,0.85)), var(--app-bg2, rgba(232,242,250,0.6)));
     border: 1px solid rgba(255,255,255,0.95);
     box-shadow: 0 6px 16px rgba(130,160,195,0.14);
-    color: var(--line);
+    color: var(--app-deep, var(--line));
     transition: transform .18s ease, box-shadow .18s ease;
   }
   .app .icon svg { width: 28px; height: 28px; }
@@ -6031,6 +6031,8 @@
   .per-scales { display: flex; gap: 6px; }
   .per-scale { flex: 1; height: 34px; border-radius: 9px; border: 1px solid #e6ebf2; background: #fafafa; color: #6b7d93; font-family: inherit; font-size: 11px; cursor: pointer; }
   .per-scale.on { border-color: #a9c6e8; background: #eef6ff; color: #4a6a94; font-weight: 700; }
+  .per-color { width: 42px; height: 34px; padding: 0; border: none; background: transparent; cursor: pointer; }
+  .ipa-textarea { height: 78px; min-height: 78px; resize: vertical; line-height: 1.5; padding-top: 8px; }
 
 
 
@@ -6565,6 +6567,55 @@ function getBuiltinFallbackCards() {
   return out;
 }
 function getBuiltinZikaCards() { return getBuiltinFallbackCards(); }
+/* 拍一拍自定义字卡库：Ta 拍你时从这里选 */
+function ensurePatLib() {
+  let cats = getFuncCats('pat');
+  const st = getSettings();
+  if (!st.patMerged) {
+    if (!cats.length) {
+      const src = (Array.isArray(st.theirPokePhrases) && st.theirPokePhrases.length)
+        ? st.theirPokePhrases : DEFAULT_SETTINGS.theirPokePhrases;
+      cats = [{ id: 'fpat_cat', name: '拍一拍', cards: src.map((t, i) => ({ id: 'fpat' + i, text: t })) }];
+    } else if (Array.isArray(st.theirPokePhrases) && st.theirPokePhrases.length) {
+      const target = cats[0] || (cats[0] = { id: 'fpat_cat', name: '拍一拍', cards: [] });
+      target.cards = target.cards || [];
+      const seen = new Set(target.cards.map(z => String((z && z.text) || '').trim()));
+      st.theirPokePhrases.forEach((t, i) => {
+        const v = String(t || '').trim();
+        if (v && !seen.has(v)) { seen.add(v); target.cards.push({ id: 'fpatleg' + i, text: v }); }
+      });
+    }
+    saveFuncCats('pat', cats);
+    st.patMerged = true;
+    saveSettings(st);
+  }
+  return cats;
+}
+function getCustomPatPhrases() {
+  const out = [];
+  ensurePatLib().forEach(c => (c.cards || []).forEach(z => {
+    const t = String((z && z.text) || '').trim();
+    if (t) out.push(t);
+  }));
+  return out;
+}
+function getTheirPokePhrases() {
+  const custom = getCustomPatPhrases();
+  return custom.length ? custom : getBuiltinPokeTexts();
+}
+function removePatPhrase(text) {
+  const v = String(text || '').trim();
+  if (!v) return false;
+  const cats = getFuncCats('pat');
+  let removed = false;
+  cats.forEach(c => {
+    const before = (c.cards || []).length;
+    c.cards = (c.cards || []).filter(z => String((z && z.text) || '').trim() !== v);
+    if (c.cards.length !== before) removed = true;
+  });
+  if (removed) saveFuncCats('pat', cats);
+  return removed;
+}
 /* 拍一拍动作：Ta 拍你时追加的句子 */
 function getBuiltinPokeTexts() {
   const cfg = getBuiltinZikaCfg();
@@ -6633,6 +6684,7 @@ const FUNC_ZIKA_DEFS = [
   { id: 'doing',       name: 'TA在干嘛',   desc: '寻踪 App 里【TA在干什么】的字卡' },
   { id: 'trace',       name: '寻踪反应',   desc: '寻踪里拍一拍打扰他时的各种反应' },
   { id: 'roast',       name: 'TA的吐槽',   desc: '会按概率弹窗吐槽，之后留在聊天里' },
+  { id: 'pat',         name: '拍一拍',     desc: 'Ta 拍你时会从这些字卡里选一句；也可以在这里自定义' },
 ];
 
 const FUNC_ZIKA_DEFAULT = {
@@ -6769,6 +6821,13 @@ const FUNC_ZIKA_DEFAULT = {
     { id: 'fr6', text: '这么晚还不睡，是在等我哄你吗？' },
     { id: 'fr7', text: '你是不是又把事情憋在心里了？' },
     { id: 'fr8', text: '别以为装乖我就会放过你。' },
+  ]}],
+  pat: [{ id: 'fpat_cat', name: '拍一拍', cards: [
+    { id: 'fpat1', text: '亲了亲我的脸蛋 🥰' },
+    { id: 'fpat2', text: '摸了摸我的头 💕' },
+    { id: 'fpat3', text: '捏了捏我的鼻子 ❤️' },
+    { id: 'fpat4', text: '拍了拍我的肩膀 🙂' },
+    { id: 'fpat5', text: '抱了抱我 🤗' },
   ]}],
 };
 
@@ -8651,20 +8710,78 @@ function pushConfigPayload() {
 function pushSupported() {
   return ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
 }
+function showPushResult(title, text, extra) {
+  showModal(`<div class="modal-title">${escHTML(title || '通知')}</div>
+    <div class="rp-note" style="text-align:left;white-space:pre-wrap;line-height:1.7">${escHTML(text || '')}${extra ? '\n\n' + escHTML(extra) : ''}</div>
+    <button class="btn-ghost" id="pushResultClose">关闭</button>`);
+  document.getElementById('pushResultClose').onclick = hideModal;
+}
+async function testPushNotification() {
+  const ps = getPushState();
+  if (!ps.enabled || !ps.id) {
+    showPushResult('还没有开启手机通知', '先点「开启手机通知」，允许通知后再测试。');
+    return;
+  }
+  try {
+    const r = await fetch(pushServerBase() + '/push/test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ps.id }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (j && j.ok) {
+      showPushResult('测试通知已发送', '服务器返回 ok。\n\n如果手机没有弹出，请检查：\n1. 系统设置里浏览器 / App 的通知权限\n2. iPhone 必须从主屏幕打开并允许通知\n3. 锁屏后等几秒');
+    } else {
+      showPushResult('测试失败', (j && j.message) || ('HTTP ' + r.status));
+    }
+  } catch (e) {
+    showPushResult('测试失败', e && e.message ? e.message : '网络错误');
+  }
+}
+async function showPushDiagnostics() {
+  const ps = getPushState();
+  const lines = [];
+  lines.push('浏览器支持：' + (pushSupported() ? '是' : '否'));
+  lines.push('通知权限：' + (('Notification' in window) ? Notification.permission : '不支持'));
+  lines.push('通知状态：' + (ps.enabled ? '已开启' : '未开启'));
+  lines.push('服务器：' + (pushServerBase() || '未设置'));
+  try {
+    const r = await fetch(pushServerBase() + '/push/public-key', { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    lines.push('服务器公钥：' + (j.publicKey ? '正常' : ('失败 ' + (j.message || r.status))));
+  } catch (_) {
+    lines.push('服务器公钥：连接失败');
+  }
+  if (bgSwReg && bgSwReg.pushManager) {
+    try {
+      const sub = await bgSwReg.pushManager.getSubscription();
+      lines.push('本机订阅：' + (sub ? (sub.endpoint.slice(0, 70) + '…') : '无'));
+    } catch (_) { lines.push('本机订阅：读取失败'); }
+  } else {
+    lines.push('本机订阅：Service Worker 未就绪');
+  }
+  if (ps.enabled && ps.id) {
+    try {
+      const r = await fetch(pushServerBase() + '/push/pending?id=' + encodeURIComponent(ps.id), { cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      lines.push('服务器订阅：' + (j.ok ? '存在' : ('不存在 ' + (j.message || r.status))));
+    } catch (_) { lines.push('服务器订阅：查询失败'); }
+  }
+  showPushResult('推送诊断', lines.join('\n'), '如果服务器公钥正常、但本机订阅是“无”，点开启手机通知；如果服务器订阅不存在，重新开启一次。');
+}
 async function enablePush() {
   if (!pushSupported()) {
-    showToast('当前浏览器不支持后台推送，请用 Chrome / Edge，或把网页添加到主屏幕');
+    showPushResult('当前浏览器不支持后台推送', '请用 Chrome / Edge，或把网页添加到主屏幕后再开启。\n\niPhone 需要 iOS 16.4+，并且必须从主屏幕打开。');
     return;
   }
   try {
     if (Notification.permission !== 'granted') {
       const p = await Notification.requestPermission();
-      if (p !== 'granted') { showToast('没有获得通知权限'); return; }
+      if (p !== 'granted') { showPushResult('没有通知权限', '请在浏览器 / 系统设置里允许通知后再试。如果之前点过拒绝，需要到浏览器设置里重置通知权限。'); return; }
     }
     await initServiceWorker();
-    if (!bgSwReg || !bgSwReg.pushManager) { showToast('Service Worker 没有注册成功'); return; }
+    if (!bgSwReg || !bgSwReg.pushManager) { showPushResult('Service Worker 没有注册成功', '请确认 bg-sw.js 和 index.html 在同一个目录，并且用 HTTPS 打开。'); return; }
     const base = pushServerBase();
-    if (!base) { showToast('先设置服务器地址'); return; }
+    if (!base) { showPushResult('没有服务器地址', '请先在 QQ 音乐登录里填 https://103.117.138.7.sslip.io，或用 ?api= 指向代理地址。'); return; }
     const keyRes = await fetch(base + '/push/public-key', { cache: 'no-store' });
     const keyJson = await keyRes.json().catch(() => ({}));
     if (!keyJson || !keyJson.publicKey) throw new Error((keyJson && keyJson.message) || '服务器没有返回推送公钥');
@@ -8689,7 +8806,8 @@ async function enablePush() {
     const st = document.getElementById('bgPushState');
     if (st) st.textContent = '已开启';
   } catch (e) {
-    showToast('开启失败：' + (e && e.message ? e.message : '浏览器不支持'));
+    const msg = e && e.message ? e.message : '浏览器不支持';
+    showPushResult('手机通知开启失败', msg, '常见原因：\n1. 没有允许通知权限\n2. iPhone 没有添加到主屏幕\n3. 服务器 /mq/push/public-key 打不开\n4. 用了不支持的浏览器');
   }
 }
 async function disablePush() {
@@ -8975,10 +9093,19 @@ function checkPeriodReminder() {
     if (bg.notify && document.hidden) bgNotify(name + ' 的提醒', text, key);
   } catch (_) {}
 }
+function maybeBgPoke() {
+  try {
+    if (Math.random() * 100 >= 15) return;
+    const cs = getContacts().filter(c => !c.isGroup && !isContactBlocked(c));
+    if (!cs.length) return;
+    maybeThemPoke(cs[Math.floor(Math.random() * cs.length)].id);
+  } catch (_) {}
+}
 function bgWork() {
   processBgPending();
   if (pushEnabled()) fetchPushPending(false);
   else checkBgProactive();
+  try { maybeBgPoke(); } catch (_) {}
   try { processMomentAutoPosts(); } catch (_) {}
   try { processMomentReactions(); } catch (_) {}
   checkPeriodReminder();
@@ -9065,6 +9192,7 @@ function showBackgroundSettings() {
     <div class="set-row"><span class="set-label">手机通知（息屏 / 退出）</span><b id="bgPushState" style="font-size:10px;color:var(--blue-deep)">${getPushState().enabled ? '已开启' : '未开启'}</b></div>
     <button class="btn-ghost" id="bgPushBtn" style="height:34px;font-size:11px">${getPushState().enabled ? '已开启' : '开启手机通知'}</button>
     <button class="btn-ghost" id="bgPushTest" style="height:34px;font-size:11px">测试手机通知</button>
+    <button class="btn-ghost" id="bgPushDiag" style="height:34px;font-size:11px">推送诊断</button>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">开启后由香港服务器通过 Web Push 发通知，手机息屏或退出网页也能收到。iPhone 需要 iOS 16.4+ 并先「添加到主屏幕」；安卓 Chrome 可以直接开。主动消息会按上面的频率由服务器分散发送。</div>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">iPhone 用 Safari：分享 → 添加到主屏幕；安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。必须用 HTTPS 打开才能安装和弹通知。</div>
     <div class="set-group">
@@ -9113,18 +9241,8 @@ function showBackgroundSettings() {
     if (getPushState().enabled) await disablePush();
     else await enablePush();
   };
-  document.getElementById('bgPushTest').onclick = async () => {
-    const ps = getPushState();
-    if (!ps.enabled || !ps.id) { showToast('先开启手机通知'); return; }
-    try {
-      const r = await fetch(pushServerBase() + '/push/test', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: ps.id }),
-      });
-      const j = await r.json().catch(() => ({}));
-      showToast(j && j.ok ? '已发送测试通知' : '测试失败：' + ((j && j.message) || '服务器未响应'));
-    } catch (e) { showToast('测试失败：' + (e && e.message ? e.message : '网络错误')); }
-  };
+  document.getElementById('bgPushTest').onclick = testPushNotification;
+  document.getElementById('bgPushDiag').onclick = showPushDiagnostics;
   document.getElementById('bgInstallBtn').onclick = async () => {
     if (deferredInstallPrompt) {
       try { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; } catch (_) {}
@@ -10374,9 +10492,31 @@ function uploadChatBg(callback) {
   input.accept = 'image/*';
   input.onchange = () => {
     const file = input.files && input.files[0];
-    if (file) callback(file);   // 原图直接存，不压缩
+    input.value = '';
+    if (file) callback(file);   // 原图直接存，不压缩，保证清晰
   };
   input.click();
+}
+let homeWallUrl = null;
+function applyHomeWallpaper() {
+  const screen = document.querySelector('.screen');
+  if (!screen) return;
+  getChatBg('home_wallpaper').then(blob => {
+    if (homeWallUrl) { try { URL.revokeObjectURL(homeWallUrl); } catch (_) {} homeWallUrl = null; }
+    if (!blob) {
+      screen.style.backgroundImage = '';
+      screen.style.backgroundSize = '';
+      screen.style.backgroundPosition = '';
+      screen.style.backgroundRepeat = '';
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    homeWallUrl = url;
+    screen.style.backgroundImage = `url("${url}"), linear-gradient(165deg, #e7f2fb 0%, #f4f9fd 45%, #e6eff7 100%)`;
+    screen.style.backgroundSize = 'cover, cover';
+    screen.style.backgroundPosition = 'center, center';
+    screen.style.backgroundRepeat = 'no-repeat, no-repeat';
+  }).catch(() => {});
 }
 
 /* 通话背景：同一 IndexedDB，用 call_ 前缀区分 */
@@ -12295,8 +12435,7 @@ function maybeThemPoke(cid) {
   setTimeout(() => {
     const cc = getContacts().find(x => x.id === cid);
     if (!cc || isContactBlocked(cc)) return;
-    const s2 = getSettings();
-    const pool = (Array.isArray(s2.theirPokePhrases) ? s2.theirPokePhrases : []).concat(getBuiltinPokeTexts());
+    const pool = getTheirPokePhrases();
     const phrase = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '拍了拍我';
     addMsg(cid, { from: 'them', type: 'poke', text: cc.name + phrase, time: Date.now() });
     if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
@@ -12320,8 +12459,7 @@ function doPoke(target, allowBack) {
   const doBack = allowBack && (Math.random() * 100 < rate);
   if (doBack) {
     setTimeout(() => {
-      const s2 = getSettings();
-      const pool = (Array.isArray(s2.theirPokePhrases) ? s2.theirPokePhrases : []).concat(getBuiltinPokeTexts());
+      const pool = getTheirPokePhrases();
       const phrase = pool.length ? pool[Math.floor(Math.random() * pool.length)] : '拍了拍我';
       addMsg(chatId, { from: 'them', type: 'poke', text: tName + phrase, time: Date.now() });
       if (inChat()) renderChat();
@@ -15154,13 +15292,19 @@ function maybeInviteMusic(contactId) {
 
 /* 聊天设置 */
 const CHAT_COLORS = ['#a9c6e8', '#7ba3cc', '#8fb8dd', '#e8b4b4', '#f2a9c4', '#b8c4e8', '#9fd0b8', '#f0c878', '#c4b5e0'];
+const MAILLARD_COLORS = [
+  '#6f4e37', '#7f5539', '#8b5e3c', '#9c6644', '#a97155', '#b08968', '#b5651d', '#c08552',
+  '#cb997e', '#d4a373', '#ddb892', '#e6ccb2', '#ede0d4', '#f0e6d2', '#a5a58d', '#b7b7a4',
+  '#6b705c', '#8a817c', '#bc6c25', '#dda15e', '#606c38', '#283618', '#fefae0', '#e9c46a',
+  '#f4a261', '#e76f51', '#264653', '#2a9d8f', '#e9d8a6', '#ee9b00',
+];
 const THEME_COLORS = [
   '#a9c6e8', '#8fb8dd', '#7ba3cc', '#9fb7d8', '#b8c4e8', '#c4b5e0',
   '#b8b4e0', '#c9b8e0', '#d9b8e8', '#e3b8d8', '#f2a9c4', '#f7b7c8',
   '#e8b4b4', '#f0b6a8', '#e8c3a9', '#f0c878', '#f2d59b', '#d9d18f',
   '#c8d98f', '#a8d5c0', '#9fd0b8', '#a8dcc8', '#b5d99c', '#c8e0b0',
   '#e8d6b8', '#cbbfae', '#c9d6e2', '#d8cfe8', '#f0c0d0', '#e6c6a8',
-];
+].concat(MAILLARD_COLORS);
 const AVATAR_OPTIONS = ['🦊','🐰','🐱','🐻','🐼','🦌','🐺','🐍','🦋','🐧','🦉','🐯','🐨','🐹','🦄','🌙','⭐','🌸','💫','🫶','🎀','🍓','☁️','🩵','🌊','🍑','😊','🥰','🦭','👧','👦','🧑','👩','🧑‍🚀','🐾'];
 const CONTACT_STATUSES = ['在线','离线','睡觉中','工作','在身边','亲亲','抱抱','在苹果','吃饭中','洗澡中','打游戏中','听歌中','发呆中','想你了','在忙','开会中','看书','追剧中','出门了','充电中','偷看你','在梦里','在等你','刚睡醒','散步中'];
 const CONTACT_DECOS = ['🐱','🐰','🐿️','💗','⭐','🌸','🍓','🎀','🦋','☁️','🌙','✨','🧸','🍰','🐾','🫶','💫','🌷','🍒','🕊️','🐥','🌿','🪐','💌','🧁'];
@@ -15206,6 +15350,24 @@ function applyThemeColor(color) {
   root.style.setProperty('--theme-ink', mixHex(c, '#20293a', 0.74));
   root.style.setProperty('--theme-chip', mixHex(c, '#ffffff', 0.58));
   root.style.setProperty('--theme-soft', mixHex(c, '#ffffff', 0.9));
+}
+function applyOverallTheme(st) {
+  st = st || getSettings();
+  const theme = normalizeHex(st.themeColor) || '#a9c6e8';
+  const time = normalizeHex(st.timeColor) || theme;
+  const widget = normalizeHex(st.widgetColor) || theme;
+  const app = normalizeHex(st.appColor) || theme;
+  applyThemeColor(theme);
+  const root = document.documentElement;
+  root.style.setProperty('--time-color', time);
+  root.style.setProperty('--time-soft', mixHex(time, '#ffffff', 0.45));
+  root.style.setProperty('--widget-color', widget);
+  root.style.setProperty('--widget-deep', shadeColor(widget, -25));
+  root.style.setProperty('--widget-bg', mixHex(widget, '#ffffff', 0.72));
+  root.style.setProperty('--app-color', app);
+  root.style.setProperty('--app-deep', shadeColor(app, -32));
+  root.style.setProperty('--app-bg1', mixHex(app, '#ffffff', 0.52));
+  root.style.setProperty('--app-bg2', mixHex(app, '#ffffff', 0.78));
 }
 function chatFontStack(kind) {
   if (kind === 'serif') return '"Songti SC", "SimSun", serif';
@@ -15810,7 +15972,7 @@ function showChatSettings(tab) {
   const applyThemeUI = (hex) => {
     const c = normalizeHex(hex);
     if (!c) { showToast('请输入 #RRGGBB'); return; }
-    s.themeColor = c; saveSettings(s); applyThemeColor(c);
+    s.themeColor = c; saveSettings(s); applyOverallTheme(s);
     const val = document.getElementById('setThemeVal'); if (val) val.textContent = c;
     const picker = document.getElementById('setThemePicker'); if (picker) picker.value = c;
     const hexInput = document.getElementById('setThemeHex'); if (hexInput) hexInput.value = c;
@@ -16605,25 +16767,27 @@ function showMoodLibrary() {
   };
 }
 
-let pokeLibTab = 'my';function showPokeLibrary(tab) {
+let pokeLibTab = 'my';
+function showPokeLibrary(tab) {
   if (tab) pokeLibTab = tab;
   const st = getSettings();
   const isMy = pokeLibTab === 'my';
-  const list = isMy ? st.myPokePhrases : st.theirPokePhrases;
+  const list = isMy ? (st.myPokePhrases || []) : getCustomPatPhrases();
   showModal(`
     <div class="modal-title">✨ 互动动作词库</div>
     <div class="ipa-tabs">
       <button class="ipa-tab${isMy ? ' on' : ''}" data-ptab="my">我的句子</button>
       <button class="ipa-tab${!isMy ? ' on' : ''}" data-ptab="their">他的句子</button>
     </div>
-    <div class="ipa-sub">${isMy ? '双击头像时，我从这里选' : '他拍我时，从这里随机选'}</div>
+    <div class="ipa-sub">${isMy ? '双击头像时，我从这里选' : 'Ta 拍我时，从自定义字卡「拍一拍」里随机选'}</div>
     <div class="ipa-list">
       ${list.length
         ? list.map((p, i) => `<div class="ipa-item"><span>${escHTML(p)}</span><button data-pdel="${i}">×</button></div>`).join('')
-        : '<div class="ipa-empty">还没有句子，添加一句吧</div>'}
+        : '<div class="ipa-empty">还没有句子，下面一行一句添加</div>'}
     </div>
-    <input class="ipa-input" id="pokeLibInput" maxlength="30" placeholder="${isMy ? '如：亲了亲他的脸蛋 🥰' : '如：亲了亲我的脸蛋 🥰'}">
+    <textarea class="ipa-input ipa-textarea" id="pokeLibInput" maxlength="800" placeholder="一行一句，可以一次添加多句"></textarea>
     <button class="ipa-btn" id="pokeLibAdd">＋ 添加</button>
+    <button class="ipa-btn" id="pokeLibOpenZika">在字卡里编辑</button>
     <button class="ipa-btn done" id="pokeLibDone">完成</button>`);
 
   document.querySelectorAll('.ipa-tab').forEach(b => {
@@ -16631,28 +16795,59 @@ let pokeLibTab = 'my';function showPokeLibrary(tab) {
   });
   document.querySelectorAll('[data-pdel]').forEach(b => {
     b.onclick = () => {
-      const s = getSettings();
-      const key = isMy ? 'myPokePhrases' : 'theirPokePhrases';
-      const arr = (s[key] || []).slice();
-      arr.splice(+b.dataset.pdel, 1);
-      s[key] = arr; saveSettings(s);
+      const text = list[+b.dataset.pdel] || '';
+      if (isMy) {
+        const s = getSettings();
+        const arr = (s.myPokePhrases || []).slice();
+        arr.splice(+b.dataset.pdel, 1);
+        s.myPokePhrases = arr;
+        saveSettings(s);
+      } else {
+        removePatPhrase(text);
+      }
       showPokeLibrary(pokeLibTab);
     };
   });
   const input = document.getElementById('pokeLibInput');
   const add = () => {
-    const v = input.value.trim();
-    if (!v) { showToast('写一句动作吧'); return; }
-    const s = getSettings();
-    const key = isMy ? 'myPokePhrases' : 'theirPokePhrases';
-    const arr = (s[key] || []).slice();
-    if (arr.includes(v)) { showToast('已经有这句了'); return; }
-    arr.push(v);
-    s[key] = arr; saveSettings(s);
+    const lines = String(input.value || '').split(/\n+/).map(v => v.trim()).filter(Boolean);
+    if (!lines.length) { showToast('写一句动作吧'); return; }
+    let added = 0;
+    if (isMy) {
+      const s = getSettings();
+      const arr = (s.myPokePhrases || []).slice();
+      lines.forEach(v => { if (!arr.includes(v)) { arr.push(v); added++; } });
+      s.myPokePhrases = arr;
+      saveSettings(s);
+    } else {
+      let cats = getFuncCats('pat');
+      if (!cats.length) cats = [{ id: 'fpat_cat', name: '拍一拍', cards: [] }];
+      const target = cats[0];
+      target.cards = target.cards || [];
+      const seen = new Set(target.cards.map(z => String((z && z.text) || '').trim()));
+      lines.forEach((v, i) => {
+        if (seen.has(v)) return;
+        seen.add(v);
+        target.cards.push({ id: 'fpat' + Date.now().toString(36) + i, text: v });
+        added++;
+      });
+      saveFuncCats('pat', cats);
+    }
+    showToast(added ? `已添加 ${added} 句` : '这些句子已经有了');
     showPokeLibrary(pokeLibTab);
   };
   document.getElementById('pokeLibAdd').onclick = add;
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  document.getElementById('pokeLibOpenZika').onclick = () => {
+    hideModal();
+    openApp('字卡');
+    zkMode = 'custom';
+    zkSection = 'pat';
+    zkSyncLib();
+    renderZika();
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); add(); }
+  });
   document.getElementById('pokeLibDone').onclick = () => { hideModal(); showChatSettings(); };
 }
 
@@ -40554,8 +40749,21 @@ function applyUiScale(scale) {
 function showPersonalization() {
   const st = getSettings();
   const scale = Math.max(0.85, Math.min(1.25, Number(st.uiScale) || 1));
+  const themeHex = normalizeHex(st.themeColor) || '#a9c6e8';
+  const timeHex = normalizeHex(st.timeColor) || themeHex;
+  const widgetHex = normalizeHex(st.widgetColor) || themeHex;
+  const appHex = normalizeHex(st.appColor) || themeHex;
   showModal(`<div class="per-panel">
     <div class="modal-title">个性化</div>
+    <div class="set-group">
+      <div class="set-group-head"><span>整体主题色</span><b id="perThemeVal">${themeHex}</b></div>
+      <div class="theme-swatches" id="perThemeSwatches">${THEME_COLORS.map(c => `<span class="theme-sw${c === themeHex ? ' sel' : ''}" data-c="${c}" style="background:${c}"></span>`).join('')}</div>
+      <div class="color-input-row"><input type="color" id="perThemePicker" value="${themeHex}"><input class="set-input hex" id="perThemeHex" value="${themeHex}" maxlength="7"></div>
+    </div>
+    <div class="set-row"><span class="set-label">时间颜色</span><span class="set-actions"><input type="color" class="per-color" id="perTimePicker" value="${timeHex}"><button class="set-mini ghost" data-per-follow="timeColor">跟随主题</button></span></div>
+    <div class="set-row"><span class="set-label">小组件颜色</span><span class="set-actions"><input type="color" class="per-color" id="perWidgetPicker" value="${widgetHex}"><button class="set-mini ghost" data-per-follow="widgetColor">跟随主题</button></span></div>
+    <div class="set-row"><span class="set-label">App 颜色</span><span class="set-actions"><input type="color" class="per-color" id="perAppPicker" value="${appHex}"><button class="set-mini ghost" data-per-follow="appColor">跟随主题</button></span></div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 12px">整体主题色会同时影响聊天、时间、小组件和 App 图标；时间 / 小组件 / App 也可以单独选色。</div>
     <div class="set-row">
       <span class="set-label">主页壁纸</span>
       <span class="set-actions">
@@ -40572,9 +40780,57 @@ function showPersonalization() {
     <button class="add-choice" id="perCss"><span class="ac-icon">🎨</span><span class="ac-label">全局 CSS 美化<small>导入 / 编辑 CSS，覆盖所有界面</small></span><span class="ac-arrow">›</span></button>
     <button class="btn-ghost" id="perClose">关闭</button>
   </div>`);
+  const applyPerThemeUI = (hex) => {
+    const c = normalizeHex(hex);
+    if (!c) { showToast('请输入 #RRGGBB'); return; }
+    const s2 = getSettings();
+    s2.themeColor = c; saveSettings(s2); applyOverallTheme(s2);
+    const val = document.getElementById('perThemeVal'); if (val) val.textContent = c;
+    const picker = document.getElementById('perThemePicker'); if (picker) picker.value = c;
+    const hexInput = document.getElementById('perThemeHex'); if (hexInput) hexInput.value = c;
+    document.querySelectorAll('#perThemeSwatches .theme-sw').forEach(x => x.classList.toggle('sel', x.dataset.c === c));
+  };
+  document.querySelectorAll('#perThemeSwatches .theme-sw').forEach(sw => {
+    sw.onclick = () => applyPerThemeUI(sw.dataset.c);
+  });
+  const perThemePicker = document.getElementById('perThemePicker');
+  if (perThemePicker) perThemePicker.addEventListener('input', () => applyPerThemeUI(perThemePicker.value));
+  const perThemeHex = document.getElementById('perThemeHex');
+  if (perThemeHex) perThemeHex.addEventListener('change', () => {
+    const c = normalizeHex(perThemeHex.value);
+    if (c) applyPerThemeUI(c); else { perThemeHex.value = themeHex; showToast('请输入 #RRGGBB'); }
+  });
+  const bindPerColor = (id, key) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const s2 = getSettings();
+      s2[key] = el.value;
+      saveSettings(s2);
+      applyOverallTheme(s2);
+    });
+  };
+  bindPerColor('perTimePicker', 'timeColor');
+  bindPerColor('perWidgetPicker', 'widgetColor');
+  bindPerColor('perAppPicker', 'appColor');
+  document.querySelectorAll('[data-per-follow]').forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.perFollow;
+      const s2 = getSettings();
+      s2[key] = '';
+      saveSettings(s2);
+      applyOverallTheme(s2);
+      const map = { timeColor: 'perTimePicker', widgetColor: 'perWidgetPicker', appColor: 'perAppPicker' };
+      const el = document.getElementById(map[key]);
+      const c = normalizeHex(s2.themeColor) || '#a9c6e8';
+      if (el) el.value = c;
+      showToast('已跟随整体主题');
+    };
+  });
   document.getElementById('perClose').onclick = hideModal;
   document.getElementById('perWallUpload').onclick = () => {
     uploadChatBg(file => {
+      showToast('正在保存壁纸…');
       setChatBg('home_wallpaper', file).then(() => {
         applyHomeWallpaper();
         showToast('主页壁纸已更新');
@@ -41818,7 +42074,7 @@ ensureWatchCards();
 initLockScreen();
 cleanLegacyEmojiStickers();
 migrateBqToMy();
-applyThemeColor(getSettings().themeColor);
+applyOverallTheme(getSettings());
 applyCustomCss(getSettings().customCss);
 applyBeautySettings(getSettings());
 try { applyUiScale(getSettings().uiScale || 1); } catch (_) {}
