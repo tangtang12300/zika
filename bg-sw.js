@@ -19,14 +19,46 @@ self.addEventListener('message', event => {
   event.waitUntil(self.registration.showNotification(title, options).catch(() => {}));
 });
 
+/* Web Push：服务器在手机息屏 / 网页关闭时发来的通知 */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) {}
+  const title = String(data.title || data.name || '梦女小手机');
+  const body = String(data.body || data.text || 'Ta 发来一条消息');
+  const tag = data.tag || data.id || ('mengnv-push-' + Date.now());
+  const cid = data.cid || '';
+  const url = './' + (cid ? '?openChat=' + encodeURIComponent(cid) : '');
+  event.waitUntil((async () => {
+    try {
+      await self.registration.showNotification(title, {
+        body,
+        tag,
+        renotify: true,
+        data: { url, cid, id: data.id || '' },
+        icon: 'icon-192.png',
+        badge: 'icon-192.png',
+      });
+    } catch (_) {}
+    try {
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      list.forEach(c => { try { c.postMessage({ type: 'pushArrived' }); } catch (_) {} });
+    } catch (_) {}
+  })());
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || './';
+  const data = event.notification.data || {};
+  const url = data.url || './';
+  const cid = data.cid || '';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
-        if ('focus' in c) return c.focus();
+        if ('focus' in c) {
+          try { if (cid && c.postMessage) c.postMessage({ type: 'openChat', cid }); } catch (_) {}
+          return c.focus();
+        }
       }
       if (self.clients.openWindow) return self.clients.openWindow(url);
     })
