@@ -181,6 +181,7 @@
   .app-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px 8px; }
   .app { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
   .app .icon {
+    position: relative;
     width: 58px; height: 58px; border-radius: 18px;
     display: flex; align-items: center; justify-content: center;
     background: linear-gradient(145deg, var(--app-bg1, rgba(255,255,255,0.85)), var(--app-bg2, rgba(232,242,250,0.6)));
@@ -191,6 +192,12 @@
   }
   .app .icon svg { width: 28px; height: 28px; }
   .app:active .icon { transform: scale(0.9); }
+  .app-badge {
+    position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: #f23a3a; color: #fff; font-size: 9px; font-style: normal;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+    box-shadow: 0 1px 4px rgba(200,40,40,.35); z-index: 3; pointer-events: none;
+  }
   .app .label { font-size: 11px; color: var(--text); font-weight: 600; }
   .app.ghost .icon { background: rgba(255,255,255,0.5); border: 1.5px dashed #c4cdd6; color: #aab4bf; font-size: 28px; box-shadow: none; }
   .app.ghost .label { color: #aab4bf; }
@@ -1722,6 +1729,13 @@
   .range-pop-title { font-size: 15px; font-weight: 700; color: var(--text); text-align: center; margin-bottom: 10px; }
   .range-pop-val { font-size: 24px; font-weight: 800; color: var(--blue-deep); text-align: center; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
   .range-pop input[type=range] { width: 100%; accent-color: var(--blue); }
+  .range-pop-row { display: flex; align-items: center; gap: 8px; }
+  .range-pop-row input[type=range] { flex: 1; min-width: 0; }
+  .range-pop-row input[type=number] {
+    width: 64px; height: 30px; flex-shrink: 0; border: 1px solid #e2eaf3; border-radius: 8px;
+    text-align: center; font-family: inherit; font-size: 13px; color: var(--text); background: #fbfdff;
+  }
+  .range-pop-unit { width: 28px; flex-shrink: 0; font-size: 10px; color: var(--text-soft); }
   .range-pop-actions { display: flex; gap: 8px; margin-top: 14px; }
   .range-pop-actions button { flex: 1; height: 38px; border: none; border-radius: 11px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; }
   .range-pop-actions .rp-cancel { background: #f2f5f9; color: #7a8798; }
@@ -6032,6 +6046,7 @@
   .per-scale { flex: 1; height: 34px; border-radius: 9px; border: 1px solid #e6ebf2; background: #fafafa; color: #6b7d93; font-family: inherit; font-size: 11px; cursor: pointer; }
   .per-scale.on { border-color: #a9c6e8; background: #eef6ff; color: #4a6a94; font-weight: 700; }
   .per-color { width: 42px; height: 34px; padding: 0; border: none; background: transparent; cursor: pointer; }
+  .music-share-link { height: 78px; min-height: 78px; resize: vertical; line-height: 1.5; padding-top: 8px; }
   .ipa-textarea { height: 78px; min-height: 78px; resize: vertical; line-height: 1.5; padding-top: 8px; }
 
 
@@ -7635,13 +7650,35 @@ const allApps = [
   { name: '晋江文学城', label: '晋江' }, { name: '哔哩哔哩', label: '哔哩哔哩' }, { name: '电影院' }, { name: '小游戏' },
 ];
 
+function unreadTotal() {
+  try {
+    const m = getUnreadMap();
+    return Object.keys(m).reduce((n, k) => n + (Number(m[k]) || 0), 0);
+  } catch (_) { return 0; }
+}
 function appTile(a) {
   const isGhost = !!a.ghost;
   const iconContent = isGhost ? '＋' : (APP_ICONS[a.name] || a.icon || '');
+  const badge = !isGhost && (a.name === '通信' || a.name === '微信' || a.label === '微信') ? unreadTotal() : 0;
   return `<div class="app${isGhost ? ' ghost' : ''}" data-name="${a.name || '添加'}">
-    <div class="icon">${iconContent}</div>
+    <div class="icon">${iconContent}${badge ? `<i class="app-badge">${badge > 99 ? '99+' : badge}</i>` : ''}</div>
     <div class="label">${isGhost ? '添加' : (a.label || a.name)}</div>
   </div>`;
+}
+function updateAppBadge() {
+  const n = unreadTotal();
+  document.querySelectorAll('[data-name="通信"] .icon, [data-name="微信"] .icon').forEach(icon => {
+    let b = icon.querySelector('.app-badge');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('i'); b.className = 'app-badge'; icon.appendChild(b); }
+    b.textContent = n > 99 ? '99+' : String(n);
+  });
+  try {
+    if ('setAppBadge' in navigator) {
+      if (n) navigator.setAppBadge(n).catch(() => {});
+      else if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    }
+  } catch (_) {}
 }
 
 function renderApps() {
@@ -7653,6 +7690,7 @@ function renderApps() {
   document.getElementById('homeApps').innerHTML = home.map(appTile).join('');
   document.getElementById('appGrid2').innerHTML = rest.map(appTile).join('');
   document.getElementById('dock').innerHTML = dock.map(appTile).join('');
+  updateAppBadge();
 
   document.querySelectorAll('.app').forEach(el => {
     el.addEventListener('click', (e) => {
@@ -8591,7 +8629,7 @@ setInterval(tickContactStatuses, 30000);
 /* =========================================================
    后台保活 / 主动消息 / 消息通知
    ========================================================= */
-const BG_DEFAULT = { enabled: true, notify: true, everyHours: 3, nextAt: 0, pending: {} };
+const BG_DEFAULT = { enabled: true, notify: true, everyHours: 3, nextAt: 0, pending: {}, intervalMin: 30, batchSize: 2, silenceMin: 10, lastUserAt: 0 };
 let bgTickTimer = null;
 let incomingBannerTimer = null;
 function getBgState() {
@@ -8599,6 +8637,10 @@ function getBgState() {
   const s = (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, BG_DEFAULT, v) : Object.assign({}, BG_DEFAULT);
   if (!s.pending || typeof s.pending !== 'object' || Array.isArray(s.pending)) s.pending = {};
   s.everyHours = Math.max(1, Math.min(24, Number(s.everyHours) || 3));
+  s.intervalMin = Math.max(1, Math.min(1440, Number(s.intervalMin) || 30));
+  s.batchSize = Math.max(1, Math.min(20, Number(s.batchSize) || 2));
+  s.silenceMin = Math.max(1, Math.min(1440, Number(s.silenceMin) || 10));
+  s.lastUserAt = Number(s.lastUserAt) || 0;
   return s;
 }
 function saveBgState(s) { storeSet(LS.bgKeep, s); }
@@ -8632,19 +8674,27 @@ async function initServiceWorker() {
     try {
       navigator.serviceWorker.addEventListener('message', e => {
         const d = e.data || {};
-        if (d.type === 'openChat' && d.cid) openChatFromPush(d.cid);
+        if (d.type === 'openChat') openChatFromPush(d.cid, d.pushSub);
         else if (d.type === 'pushArrived') fetchPushPending(true);
       });
     } catch (_) {}
   } catch (_) { bgSwReg = null; }
 }
-function openChatFromPush(cid) {
-  if (!cid) return;
-  const c = getContacts().find(x => x.id === cid);
-  if (!c) return;
-  openApp('通信');
-  comState = { view: 'chat', contactId: cid };
-  renderCom();
+function openChatFromPush(cid, subId) {
+  if (subId) {
+    const ps = getPushState();
+    if (!ps.enabled || !ps.id) {
+      savePushState(Object.assign({}, ps, { enabled: true, id: subId, at: Date.now() }));
+    }
+  }
+  const c = cid ? getContacts().find(x => x.id === cid) : null;
+  if (c) {
+    openApp('通信');
+    comState = { view: 'chat', contactId: cid };
+    renderCom();
+  }
+  /* 通知点开时立即从服务器拉一次，避免聊天里暂时没有那条消息 */
+  setTimeout(() => { try { fetchPushPending(true); } catch (_) {} }, 250);
 }
 function bgDelayMs(hours) {
   const h = Math.max(1, Math.min(24, Number(hours) || 3));
@@ -8691,6 +8741,7 @@ function urlBase64ToUint8Array(base64String) {
 }
 function pushConfigPayload() {
   const st = getSettings();
+  const bg = getBgState();
   const contacts = getContacts().filter(c => !c.isGroup && !isContactBlocked(c)).map(c => {
     let cards = [];
     try {
@@ -8704,6 +8755,10 @@ function pushConfigPayload() {
   return {
     windowMin: Math.max(1, Math.min(1440, Number(st.charRateWindowMin) || 10)),
     maxMsgs: Math.max(1, Math.min(200, Number(st.charRateMaxMsgs) || 15)),
+    intervalMin: bg.intervalMin,
+    batchSize: bg.batchSize,
+    silenceMin: bg.silenceMin,
+    lastUserAt: bg.lastUserAt || 0,
     contacts,
   };
 }
@@ -8845,6 +8900,22 @@ async function refreshPushConfig() {
     });
   } catch (_) {}
 }
+let pushActiveTimer = null;
+function markPushActive() {
+  if (!pushEnabled()) return;
+  const ps = getPushState();
+  if (!ps.id) return;
+  if (pushActiveTimer) clearTimeout(pushActiveTimer);
+  pushActiveTimer = setTimeout(() => {
+    pushActiveTimer = null;
+    const base = pushServerBase();
+    if (!base) return;
+    fetch(base + '/push/active', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ps.id, at: Date.now() }),
+    }).catch(() => {});
+  }, 1200);
+}
 let pushPollBusy = false;
 let pushLastPoll = 0;
 let pushConfigTimer = null;
@@ -8879,7 +8950,21 @@ async function fetchPushPending(force) {
       if (!getContacts().some(c => c.id === it.cid)) return;
       const arr = getChats()[it.cid] || [];
       if (arr.some(m => m.pushId === it.id)) return;
-      addMsg(it.cid, { from: 'them', type: 'text', text: it.text, time: it.time || Date.now(), pushId: it.id, silent: true });
+      const msg = {
+        from: 'them',
+        type: it.type || 'text',
+        text: it.text || '',
+        time: it.time || Date.now(),
+        pushId: it.id,
+        silent: true,
+      };
+      if (it.image) msg.image = it.image;
+      if (it.quote) msg.quote = it.quote;
+      if (it.favorText) msg.favorText = it.favorText;
+      if (it.senderId) msg.senderId = it.senderId;
+      if (msg.type === 'sticker' && !msg.image) return;
+      if (msg.type === 'text' && !msg.text) return;
+      addMsg(it.cid, msg);
       added.push(it.id);
     });
     if (added.length) {
@@ -9026,27 +9111,28 @@ function processBgPending() {
   if (changed) saveBgState(s);
 }
 function bgRateConf() {
-  const st = getSettings();
-  const winMin = Math.max(1, Math.min(1440, Number(st.charRateWindowMin) || 10));
-  const maxMsgs = Math.max(1, Math.min(200, Number(st.charRateMaxMsgs) || 15));
-  const win = winMin * 60000;
-  return { win, max: maxMsgs, min: winMin, interval: Math.max(60000, win / maxMsgs) };
+  const s = getBgState();
+  const intervalMin = Math.max(1, Math.min(1440, Number(s.intervalMin) || 30));
+  const batchSize = Math.max(1, Math.min(20, Number(s.batchSize) || 2));
+  const silenceMin = Math.max(1, Math.min(1440, Number(s.silenceMin) || 10));
+  return { interval: intervalMin * 60000, batch: batchSize, silence: silenceMin * 60000, intervalMin, batchSize, silenceMin };
 }
 function checkBgProactive() {
   const s = getBgState();
-  if (!s.enabled) { saveBgState(s); return; }
+  if (!s.enabled) return;
   const now = Date.now();
   const cfg = bgRateConf();
+  /* 用户刚回复过：停止后台计时，静默 N 分钟后再说 */
+  if (s.lastUserAt && now - s.lastUserAt < cfg.silence) return;
   if (!s.nextAt) {
-    s.nextAt = now + cfg.interval * (0.6 + Math.random() * 0.8);
+    s.nextAt = now + cfg.interval;
     saveBgState(s);
     return;
   }
   if (now < s.nextAt) return;
   const contacts = getContacts().filter(c => !isContactBlocked(c));
   const candidates = contacts.filter(c =>
-    !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) &&
-    !charRateBlocked(c.id)
+    !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id)
   );
   if (!candidates.length) {
     s.nextAt = now + Math.min(cfg.interval, 5 * 60000);
@@ -9054,14 +9140,24 @@ function checkBgProactive() {
     return;
   }
   const c = candidates[Math.floor(Math.random() * candidates.length)];
-  const m = buildReplies(c.id, 1)[0];
-  if (m) {
-    m.time = now;
-    addMsg(c.id, m);
+  const count = Math.max(1, Math.min(20, cfg.batchSize));
+  for (let i = 0; i < count; i++) {
+    const m = buildReplies(c.id, 1)[0];
+    if (!m) break;
+    m.time = now + i * 2500;
+    m.proactive = true;
+    if (i === 0) {
+      addMsg(c.id, m);
+    } else {
+      setTimeout(() => {
+        const bg = getBgState();
+        if (!bg.enabled) return;
+        if (bg.lastUserAt && Date.now() - bg.lastUserAt < (bg.silenceMin || 10) * 60000) return;
+        addMsg(c.id, m);
+      }, i * 2500);
+    }
   }
-  /* 把下一条排到一段时间以后：窗口 / 条数，再加一点随机，
-     所以「1 小时 10 条」会大约每 6 分钟一条，而不是一次性发完。 */
-  s.nextAt = now + Math.max(60000, cfg.interval * (0.75 + Math.random() * 0.5));
+  s.nextAt = now + cfg.interval * (0.8 + Math.random() * 0.4);
   saveBgState(s);
 }
 function checkPeriodReminder() {
@@ -9095,6 +9191,8 @@ function checkPeriodReminder() {
 }
 function maybeBgPoke() {
   try {
+    const bg = getBgState();
+    if (bg.lastUserAt && Date.now() - bg.lastUserAt < (bg.silenceMin || 10) * 60000) return;
     if (Math.random() * 100 >= 15) return;
     const cs = getContacts().filter(c => !c.isGroup && !isContactBlocked(c));
     if (!cs.length) return;
@@ -9158,7 +9256,8 @@ function initBackgroundMessaging() {
   bgTickTimer = setInterval(bgTick, 30000);
   setTimeout(bgTick, 2500);
   setTimeout(bgCatchUp, 5000);
-  setTimeout(() => { refreshPushConfig(); fetchPushPending(true); }, 6500);
+  setTimeout(() => { refreshPushConfig(); fetchPushPending(true); }, 1500);
+  setTimeout(() => { fetchPushPending(true); }, 6500);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       const s = getBgState();
@@ -9166,6 +9265,7 @@ function initBackgroundMessaging() {
       saveBgState(s);
     } else {
       bgCatchUp();
+      try { if (pushEnabled()) fetchPushPending(true); } catch (_) {}
     }
   });
   try { initServiceWorker(); } catch (_) {}
@@ -9196,43 +9296,49 @@ function showBackgroundSettings() {
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">开启后由香港服务器通过 Web Push 发通知，手机息屏或退出网页也能收到。iPhone 需要 iOS 16.4+ 并先「添加到主屏幕」；安卓 Chrome 可以直接开。主动消息会按上面的频率由服务器分散发送。</div>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">iPhone 用 Safari：分享 → 添加到主屏幕；安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。必须用 HTTPS 打开才能安装和弹通知。</div>
     <div class="set-group">
-      <div class="set-group-head"><span>主动消息频率</span><b id="bgRateVal">每 ${st.charRateWindowMin} 分钟最多 ${st.charRateMaxMsgs} 条</b></div>
+      <div class="set-group-head"><span>主动消息间隔</span><b id="bgIntervalVal">${s.intervalMin} 分钟一次</b></div>
+      <input type="range" min="1" max="1440" step="1" id="bgInterval" value="${s.intervalMin}" data-suffix="分钟">
       <div class="set-sub-row">
-        <span class="sub-label">时间(分)</span>
-        <input type="range" min="1" max="120" id="bgRateWindow" value="${st.charRateWindowMin}">
-        <span class="set-val" id="bgRateWindowVal">${st.charRateWindowMin}分</span>
+        <span class="sub-label">每次条数</span>
+        <input type="range" min="1" max="20" id="bgBatch" value="${s.batchSize}" data-suffix="条">
+        <span class="set-val" id="bgBatchVal">${s.batchSize} 条</span>
       </div>
       <div class="set-sub-row">
-        <span class="sub-label">最多条数</span>
-        <input type="range" min="1" max="50" id="bgRateMax" value="${st.charRateMaxMsgs}">
-        <span class="set-val" id="bgRateMaxVal">${st.charRateMaxMsgs}条</span>
+        <span class="sub-label">静默</span>
+        <input type="range" min="1" max="1440" id="bgSilence" value="${s.silenceMin}" data-suffix="分钟">
+        <span class="set-val" id="bgSilenceVal">${s.silenceMin} 分钟</span>
       </div>
     </div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 会把这 N 条消息分散在整个时间段里发，不会一次性发完。每个梦角单独计算；切到后台后，朋友圈也会继续自动发、自动评论和回复。</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">用户回复后暂停后台计时，静默 N 分钟后再继续；正常聊天和梦角回复不受频率限制。每次到点会连续发「每次条数」条，间隔几秒。</div>
     <button class="btn-ghost" id="bgTestBtn" style="height:34px;font-size:11px">测试一条主动消息</button>
     <button class="btn-primary" id="bgClose">保存并关闭</button>`);
   const enabled = document.getElementById('bgEnabled');
   const notify = document.getElementById('bgNotify');
-  const bgRateWindow = document.getElementById('bgRateWindow');
-  const bgRateMax = document.getElementById('bgRateMax');
+  const bgInterval = document.getElementById('bgInterval');
+  const bgBatch = document.getElementById('bgBatch');
+  const bgSilence = document.getElementById('bgSilence');
   const refreshBgRate = () => {
-    document.getElementById('bgRateWindowVal').textContent = st.charRateWindowMin + '分';
-    document.getElementById('bgRateMaxVal').textContent = st.charRateMaxMsgs + '条';
-    document.getElementById('bgRateVal').textContent = '每 ' + st.charRateWindowMin + ' 分钟最多 ' + st.charRateMaxMsgs + ' 条';
+    document.getElementById('bgIntervalVal').textContent = s.intervalMin + ' 分钟一次';
+    document.getElementById('bgBatchVal').textContent = s.batchSize + ' 条';
+    document.getElementById('bgSilenceVal').textContent = s.silenceMin + ' 分钟';
   };
   enabled.onclick = () => { enabled.classList.toggle('on'); s.enabled = enabled.classList.contains('on'); saveBgState(s); };
   notify.onclick = () => { notify.classList.toggle('on'); s.notify = notify.classList.contains('on'); saveBgState(s); };
-  bgRateWindow.oninput = () => {
-    st.charRateWindowMin = Math.max(1, Math.min(120, +bgRateWindow.value || 10));
-    saveSettings(st);
+  bgInterval.oninput = () => {
+    s.intervalMin = Math.max(1, Math.min(1440, +bgInterval.value || 30));
     s.nextAt = 0; saveBgState(s);
     refreshBgRate();
     setTimeout(refreshPushConfig, 800);
   };
-  bgRateMax.oninput = () => {
-    st.charRateMaxMsgs = Math.max(1, Math.min(50, +bgRateMax.value || 15));
-    saveSettings(st);
+  bgBatch.oninput = () => {
+    s.batchSize = Math.max(1, Math.min(20, +bgBatch.value || 2));
     s.nextAt = 0; saveBgState(s);
+    refreshBgRate();
+    setTimeout(refreshPushConfig, 800);
+  };
+  bgSilence.oninput = () => {
+    s.silenceMin = Math.max(1, Math.min(1440, +bgSilence.value || 10));
+    saveBgState(s);
     refreshBgRate();
     setTimeout(refreshPushConfig, 800);
   };
@@ -9803,15 +9909,13 @@ function addMsg(id, msg) {
   if (!chats[id]) chats[id] = [];
   if (!msg.id) msg.id = msgId();
   if (msg.from === 'them' && msg.type === 'text') maybeAddMood(msg);
-  /* 频率限制：超过设定后暂时不再接收 Ta 的新消息 */
-  if (msg.from === 'them' && msg.type !== 'system' && msg.type !== 'momentNotice') {
-    const cfg = charRateConf();
-    const now = Date.now();
-    const n = (chats[id] || []).filter(m =>
-      m && m.from === 'them' && m.type !== 'system' && m.type !== 'momentNotice' &&
-      (now - (m.time || now)) <= cfg.win
-    ).length;
-    if (n >= cfg.max) return;
+  /* 用户发消息：暂停后台计时，静默一会儿再继续；正常聊天不设上限 */
+  if (msg.from === 'me') {
+    const bg = getBgState();
+    bg.lastUserAt = Date.now();
+    bg.nextAt = bg.lastUserAt + Math.max(1, Number(bg.silenceMin) || 10) * 60000;
+    saveBgState(bg);
+    try { markPushActive(); } catch (_) {}
   }
   chats[id].push(msg);
   storeSet(LS.chats, chats);
@@ -9847,12 +9951,14 @@ function setUnread(cid, n) {
   const v = Math.max(0, Math.floor(Number(n) || 0));
   if (v) m[cid] = v; else delete m[cid];
   storeSet(LS.unread, m);
+  try { updateAppBadge(); } catch (_) {}
 }
 function clearUnread(cid) {
   const m = getUnreadMap();
   if (!m[cid]) return;
   delete m[cid];
   storeSet(LS.unread, m);
+  try { updateAppBadge(); } catch (_) {}
 }
 function isViewingChat(cid) {
   return currentApp === '通信' && comState && comState.view === 'chat' && comState.contactId === cid && !document.hidden;
@@ -14833,11 +14939,82 @@ function themSendMoneyEvent(cid) {
   if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
   return true;
 }
-function scheduleRoundReply(c) {
+const serverReplyKeys = {};
+async function cancelServerReply(cid) {
+  const key = serverReplyKeys[cid];
+  if (!key) return;
+  delete serverReplyKeys[cid];
+  const ps = getPushState();
+  const base = pushServerBase();
+  if (!ps.id || !base) return;
+  try {
+    await fetch(base + '/push/reply/cancel', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ps.id, key }),
+    });
+  } catch (_) {}
+}
+async function scheduleServerReply(c, msgs, sec) {
+  const ps = getPushState();
+  const base = pushServerBase();
+  if (!ps.id || !base) return null;
+  const st = getSettings();
+  const waitSec = Math.max(1, randomReplyDelay(st));
+  let at = Date.now() + sec * 1000 + waitSec * 1000;
+  const items = [];
+  for (const m of msgs) {
+    /* 服务器推送只承载文字，表情/图片留在本地处理，避免把大图写进服务器 */
+    if (m.type && m.type !== 'text') continue;
+    if (!m.text) continue;
+    const it = { type: 'text', text: m.text, time: at };
+    if (m.favorText) it.favorText = m.favorText;
+    if (m.quote) it.quote = m.quote;
+    items.push(it);
+    at += randomCardGap(st);
+  }
+  if (!items.length) {
+    const pool = getReplyZikaPool(c.id);
+    const z = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    items.push({
+      type: 'text',
+      text: z && z.text ? ((z.emoji ? z.emoji + ' ' : '') + z.text) : '我在呢',
+      time: at,
+    });
+  }
+  if (items.length && Math.random() * 100 < (st.quoteRate ?? 20)) {
+    const last = lastMyTextMsg(c.id);
+    if (last) items[0].quote = { text: msgPlainText(last), from: 'me', name: st.myName || '我' };
+  }
+  const key = 'sr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  try {
+    const r = await fetch(base + '/push/reply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ps.id, cid: c.id, key, title: c.name, emoji: c.emoji, items }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
+    return { key };
+  } catch (_) {
+    return null;
+  }
+}
+async function scheduleRoundReply(c) {
   if (!c) return;
   if (roundReplyTimer) { clearTimeout(roundReplyTimer); roundReplyTimer = null; }
   const st = getSettings();
   const sec = Math.max(1, Math.min(30, Number(st.roundGapSec) || 3));
+  /* 开启手机通知后：一對一回复交给服务器按时推送，网页关了也能回 */
+  if (pushEnabled() && !c.isGroup) {
+    try { await cancelServerReply(c.id); } catch (_) {}
+    const msgs = buildReplies(c.id, randomReplyCount(st), getChatMode(c.id));
+    if (msgs.length) {
+      const planned = await scheduleServerReply(c, msgs, sec);
+      if (planned) {
+        serverReplyKeys[c.id] = planned.key;
+        return;
+      }
+    }
+  }
   if (getBgState().enabled) setBgPending(c.id, !!c.isGroup, Date.now() + sec * 1000);
   roundReplyTimer = setTimeout(() => {
     roundReplyTimer = null;
@@ -15701,20 +15878,7 @@ function showChatSettings(tab) {
         </div>
       </div>
 
-      <div class="set-group">
-        <div class="set-group-head"><span>梦角消息频率</span><b id="setRateLimitVal">${st.charRateWindowMin ?? 10} 分钟内最多 ${st.charRateMaxMsgs ?? 15} 条</b></div>
-        <div class="set-sub-row">
-          <span class="sub-label">时间(分)</span>
-          <input type="range" min="1" max="120" id="setRateWindow" value="${st.charRateWindowMin ?? 10}">
-          <span class="set-val" id="setRateWindowVal">${st.charRateWindowMin ?? 10}分</span>
-        </div>
-        <div class="set-sub-row">
-          <span class="sub-label">最多条数</span>
-          <input type="range" min="1" max="50" id="setRateMax" value="${st.charRateMaxMsgs ?? 15}">
-          <span class="set-val" id="setRateMaxVal">${st.charRateMaxMsgs ?? 15}条</span>
-        </div>
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">每个梦角单独计算；超过后 Ta 会暂时停止发消息，等时间窗口过去自动恢复。</div>
+      <div class="rp-note" style="text-align:left;margin:2px 0 10px">主动消息间隔 / 每次条数 / 静默时间在「设置 → 后台保活与消息通知」里设置。正常聊天和回复不受频率限制。</div>
 
       <div class="set-row">
         <span class="set-label">已读不回</span>
@@ -16099,31 +16263,6 @@ function showChatSettings(tab) {
     if (s.replyCountMax < s.replyCountMin) { s.replyCountMin = s.replyCountMax; cMin.value = s.replyCountMin; }
     refreshCount(); saveSettings(s);
   });
-
-  // 梦角消息频率
-  const rateWin = document.getElementById('setRateWindow');
-  const rateMax = document.getElementById('setRateMax');
-  if (rateWin && rateMax) {
-    const refreshRateLimit = () => {
-      document.getElementById('setRateWindowVal').textContent = s.charRateWindowMin + '分';
-      document.getElementById('setRateMaxVal').textContent = s.charRateMaxMsgs + '条';
-      document.getElementById('setRateLimitVal').textContent = s.charRateWindowMin + ' 分钟内最多 ' + s.charRateMaxMsgs + ' 条';
-    };
-    const resetPushRate = () => {
-      const bg = getBgState();
-      bg.nextAt = 0;
-      saveBgState(bg);
-      setTimeout(refreshPushConfig, 800);
-    };
-    rateWin.addEventListener('input', () => {
-      s.charRateWindowMin = Math.max(1, Math.min(120, +rateWin.value || 10));
-      refreshRateLimit(); saveSettings(s); resetPushRate();
-    });
-    rateMax.addEventListener('input', () => {
-      s.charRateMaxMsgs = Math.max(1, Math.min(50, +rateMax.value || 15));
-      refreshRateLimit(); saveSettings(s); resetPushRate();
-    });
-  }
 
   // 多字卡回复
   const multiRate = document.getElementById('setMultiRate');
@@ -20749,10 +20888,21 @@ function bindMusicTabs() {
 }
 
 /* -------- 声音源 -------- */
+function musicServerBase() {
+  try {
+    const s = String((getQqState() || {}).server || '').trim().replace(/\/+$/, '');
+    if (s) return s;
+  } catch (_) {}
+  try { return String(qqDefaultServer() || '').trim().replace(/\/+$/, ''); } catch (_) { return ''; }
+}
 async function musicSrcFor(song) {
   if (!song) return null;
   let src = null;
   if (song.kind === 'url') src = song.url || null;
+  else if (song.kind === 'server') {
+    const base = musicServerBase();
+    src = base && song.fileId ? base + '/music/file/' + encodeURIComponent(song.fileId) : null;
+  }
   else if (song.kind === 'qq') src = await qqMusicPlayUrl(song.qqMid);
   else if (song.kind === 'netease') src = await neteaseMusicPlayUrl(song.neteaseId);
   else if (musicUrls[song.id]) src = musicUrls[song.id];
@@ -21774,7 +21924,7 @@ function renderMusicList() {
           : MUSIC_NOTE}</span>
         <span class="music-song-info">
           <b>${escHTML(s.title || '未命名歌曲')}</b>
-          <small>${escHTML(s.artist || '未知歌手')} · ${s.kind === 'qq' ? 'QQ 音乐' : s.kind === 'netease' ? '网易云' : s.kind === 'url' ? '链接' : '本地'}${s.duration ? ' · ' + musicTime(s.duration) : ''}</small>
+          <small>${escHTML(s.artist || '未知歌手')} · ${s.kind === 'qq' ? 'QQ 音乐' : s.kind === 'netease' ? '网易云' : s.kind === 'url' ? '链接' : s.kind === 'server' ? '服务器' : '本地'}${s.duration ? ' · ' + musicTime(s.duration) : ''}</small>
         </span>
         ${s.fav ? '<span class="music-song-fav">♥</span>' : ''}
         ${s.lyrics ? `<span class="music-song-ly">词</span>` : ''}
@@ -22266,7 +22416,8 @@ function showMusicImport() {
     <div class="music-or"><span>导入</span></div>
     <div class="music-import-label">本地音频</div>
     <button class="music-upload" id="musicFileBtn">${MUSIC_UPLOAD}<span>选择音频文件</span></button>
-    <div class="music-import-hint">支持 mp3 / m4a / wav / flac 等，可多选</div>
+    <div class="music-import-hint">支持 mp3 / m4a / wav / flac 等，可多选；新上传只存服务器，不占浏览器内存</div>
+    <button class="btn-ghost" id="musicMigrateBtn">把本地上传的音乐迁到服务器</button>
     <div class="music-or"><span>或</span></div>
     <div class="music-import-label">音频链接</div>
     <input class="field" id="musicUrl" placeholder="https://...mp3" maxlength="500">
@@ -22274,6 +22425,11 @@ function showMusicImport() {
     <input class="field" id="musicUrlArtist" placeholder="歌手（可留空）" maxlength="30">
     <div class="music-import-hint">链接需要是可直接播放的音频地址</div>
     <button class="btn-primary" id="musicUrlAdd">添加并播放</button>
+    <div class="music-or"><span>分享链接</span></div>
+    <div class="music-import-label">QQ 音乐 / 网易云分享链接</div>
+    <textarea class="field music-share-link" id="musicShareLink" placeholder="粘贴 QQ 音乐 / 网易云歌曲分享链接，例如：https://music.163.com/song?id=..." maxlength="1200"></textarea>
+    <button class="btn-primary" id="musicParseBtn">解析并添加</button>
+    <div class="music-import-hint" id="musicParseHint">支持 songDetail / song?id= / 163cn.tv / c6.y.qq.com 短链；VIP 歌曲可能没有播放地址</div>
     <div class="music-or"><span>音乐接口</span></div>
     <div class="music-import-label">QQ 音乐 / 网易云 / B站共用这个地址</div>
     <input class="field" id="qqServerInput" value="${escHTML(getQqState().server)}" placeholder="http://192.168.1.5:3212" maxlength="160">
@@ -22410,6 +22566,38 @@ function showMusicImport() {
     };
     input.click();
   };
+  document.getElementById('musicMigrateBtn').onclick = migrateLocalMusicToServer;
+  document.getElementById('musicParseBtn').onclick = async () => {
+    const box = document.getElementById('musicShareLink');
+    const hint = document.getElementById('musicParseHint');
+    const btn = document.getElementById('musicParseBtn');
+    const text = box ? box.value.trim() : '';
+    if (!text) { if (hint) hint.textContent = '先粘贴分享链接'; return; }
+    const base = musicServerBase();
+    if (!base) { if (hint) hint.textContent = '先设置音乐接口地址'; return; }
+    btn.disabled = true; btn.textContent = '解析中…';
+    if (hint) hint.textContent = '正在解析链接…';
+    try {
+      const r = await fetch(base + '/music/parse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: text }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!j || !j.ok) throw new Error((j && j.message) || '解析失败');
+      if (j.platform === 'qq') {
+        addQqSongFromParse(j);
+      } else if (j.platform === 'netease') {
+        addNeteaseSong(j);
+      } else if (j.platform === 'url') {
+        addMusicLinkSong(j.url, j.title || '链接音乐', j.artist || '未知歌手');
+      } else {
+        throw new Error('不支持的链接');
+      }
+    } catch (e) {
+      if (hint) hint.textContent = '解析失败：' + (e && e.message ? e.message : '换个链接试试');
+      btn.disabled = false; btn.textContent = '解析并添加';
+    }
+  };
 
   document.getElementById('musicUrlAdd').onclick = () => {
     const url = document.getElementById('musicUrl').value.trim();
@@ -22429,39 +22617,77 @@ function showMusicImport() {
 async function importMusicFiles(files) {
   const arr = Array.from(files || []);
   if (!arr.length) return;
-  showToast('正在导入 ' + arr.length + ' 首歌…');
+  const base = musicServerBase();
+  if (!base) { showToast('先设置音乐接口地址'); return; }
+  showToast('正在上传 ' + arr.length + ' 首歌到服务器…');
   const data = getMusicData();
-  let added = 0;
+  let added = 0, failed = 0;
   for (const file of arr) {
     try {
+      if (file.size > 70 * 1024 * 1024) { failed++; continue; }
+      const res = await fetch(base + '/music/upload?name=' + encodeURIComponent(file.name), {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: file,
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!j || !j.ok || !j.id) throw new Error((j && j.message) || ('HTTP ' + res.status));
       const id = 'ms' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-      const fileId = 'mf' + id;
-      await musicPutBlob(fileId, file);
-      const url = URL.createObjectURL(file);
-      musicUrls[id] = url;
-      const duration = await probeMusicDuration(url);
       let name = file.name.replace(/\.[^.]+$/, '');
       let artist = '未知歌手';
       const mm = name.match(/^(.+?)\s*-\s*(.+)$/);
       if (mm) { artist = mm[1].trim(); name = mm[2].trim(); }
       data.songs.push({
-        id, title: name || '未命名歌曲', artist,
-        kind: 'file', fileId, duration,
+        id, title: name || j.title || '未命名歌曲', artist,
+        kind: 'server', fileId: j.id, duration: 0,
         lyrics: '', addedAt: Date.now(),
       });
       added++;
-    } catch (e) { /* 单个失败继续 */ }
+    } catch (_) { failed++; }
   }
   if (added) {
     saveMusicData(data);
     hideModal();
     renderMusic();
-    showToast('已导入 ' + added + ' 首歌');
+    showToast('已上传 ' + added + ' 首到服务器' + (failed ? '，' + failed + ' 首失败' : ''));
     const last = data.songs[data.songs.length - 1];
     if (last) musicPlaySong(last.id, true);
   } else {
-    showToast('导入失败，换一个文件试试');
+    showToast('上传失败：检查服务器地址 / 音乐服务是否正常');
   }
+}
+
+async function migrateLocalMusicToServer() {
+  const data = getMusicData();
+  const locals = data.songs.filter(s => s.kind === 'file' && s.fileId);
+  if (!locals.length) { showToast('没有需要迁移的本地音乐'); return; }
+  const base = musicServerBase();
+  if (!base) { showToast('先设置音乐接口地址'); return; }
+  if (!confirm(`把 ${locals.length} 首本地上传歌曲迁到服务器？迁移后会删除浏览器里的音频文件。`)) return;
+  let ok = 0, fail = 0;
+  showToast('正在迁移…');
+  for (const s of locals) {
+    const oldFileId = s.fileId;
+    try {
+      const blob = await musicGetBlob(oldFileId);
+      if (!blob) throw new Error('找不到本地文件');
+      const name = encodeURIComponent((s.title || 'music') + (blob.type && blob.type.indexOf('flac') >= 0 ? '.flac' : '.mp3'));
+      const res = await fetch(base + '/music/upload?name=' + name, {
+        method: 'POST', headers: { 'Content-Type': blob.type || 'application/octet-stream' }, body: blob,
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!j || !j.ok || !j.id) throw new Error((j && j.message) || '上传失败');
+      s.kind = 'server';
+      s.fileId = j.id;
+      if (s.duration) s.duration = s.duration;
+      await musicDelBlob(oldFileId).catch(() => {});
+      if (musicUrls[s.id]) { try { URL.revokeObjectURL(musicUrls[s.id]); } catch (_) {} delete musicUrls[s.id]; }
+      ok++;
+    } catch (_) { fail++; }
+  }
+  saveMusicData(data);
+  renderMusic();
+  showToast(`迁移完成：成功 ${ok} 首` + (fail ? `，失败 ${fail} 首` : ''));
 }
 
 async function addMusicLinkSong(url, title, artist) {
@@ -22527,6 +22753,34 @@ async function addNeteaseSong(item) {
   hideModal();
   musicPlaySong(id, true);
   showToast('已添加网易云歌曲');
+}
+
+async function addQqSongFromParse(item) {
+  if (!item || !item.mid) return;
+  const data = getMusicData();
+  const exists = data.songs.find(s => s.kind === 'qq' && s.qqMid === item.mid);
+  if (exists) {
+    hideModal();
+    musicPlaySong(exists.id, true);
+    showToast('这首歌已经在歌单里了');
+    return;
+  }
+  const id = 'ms' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  data.songs.push({
+    id,
+    title: item.title || 'QQ 音乐歌曲',
+    artist: item.artist || '未知歌手',
+    kind: 'qq',
+    qqMid: item.mid,
+    coverUrl: item.cover || '',
+    duration: Number(item.duration) || 0,
+    lyrics: '',
+    addedAt: Date.now(),
+  });
+  saveMusicData(data);
+  hideModal();
+  musicPlaySong(id, true);
+  showToast('已添加「' + (item.title || 'QQ 音乐歌曲') + '」');
 }
 
 /* -------- 歌曲菜单 / 信息 / 歌词 -------- */
@@ -22797,6 +23051,14 @@ async function deleteMusicSong(id) {
   }
   if (song.kind === 'file' && song.fileId) {
     await musicDelBlob(song.fileId);
+  }
+  if (song.kind === 'server' && song.fileId) {
+    try {
+      await fetch(musicServerBase() + '/music/delete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: song.fileId }),
+      });
+    } catch (_) {}
   }
   await musicDelCover(id);
   if (musicCoverUrls[id]) {
@@ -25063,9 +25325,14 @@ function openRangePopGroup(inputs, title) {
       const min = input.min !== '' ? input.min : '0';
       const max = input.max !== '' ? input.max : '100';
       const step = input.step || '1';
+      const suffix = rangeSuffix(input);
       return `<div class="range-pop-item">
-        <div class="range-pop-item-head"><span>${escHTML(rangeItemLabel(input))}</span><b id="rangePopVal${i}">${escHTML(String(input.value))}${escHTML(rangeSuffix(input))}</b></div>
-        <input type="range" min="${escHTML(min)}" max="${escHTML(max)}" step="${escHTML(step)}" value="${escHTML(String(input.value))}" id="rangePopInput${i}">
+        <div class="range-pop-item-head"><span>${escHTML(rangeItemLabel(input))}</span><b id="rangePopVal${i}">${escHTML(String(input.value))}${escHTML(suffix)}</b></div>
+        <div class="range-pop-row">
+          <input type="range" min="${escHTML(min)}" max="${escHTML(max)}" step="${escHTML(step)}" value="${escHTML(String(input.value))}" id="rangePopInput${i}">
+          <input type="number" min="${escHTML(min)}" max="${escHTML(max)}" step="${escHTML(step)}" value="${escHTML(String(input.value))}" id="rangePopNum${i}" inputmode="numeric">
+          <span class="range-pop-unit">${escHTML(suffix)}</span>
+        </div>
       </div>`;
     }).join('')}
     <div class="range-pop-actions">
@@ -25077,18 +25344,40 @@ function openRangePopGroup(inputs, title) {
   const ranges = [];
   list.forEach((input, i) => {
     const r = mask.querySelector('#rangePopInput' + i);
+    const num = mask.querySelector('#rangePopNum' + i);
     const v = mask.querySelector('#rangePopVal' + i);
     const suffix = rangeSuffix(input);
-    const sync = () => { v.textContent = String(r.value) + suffix; };
-    r.oninput = sync;
-    ranges.push({ input, r });
+    const minN = Number(r.min || 0);
+    const maxN = Number(r.max || 100);
+    const clampN = (n) => Math.max(minN, Math.min(maxN, Math.round(Number(n) || minN)));
+    const paintVal = (n) => { v.textContent = String(n) + suffix; };
+    r.oninput = () => {
+      const n = clampN(r.value);
+      num.value = n;
+      paintVal(n);
+    };
+    num.oninput = () => {
+      if (num.value === '') return;
+      const n = clampN(num.value);
+      r.value = n;
+      paintVal(n);
+    };
+    num.onblur = () => {
+      const n = clampN(num.value);
+      num.value = n;
+      r.value = n;
+      paintVal(n);
+    };
+    ranges.push({ input, r, num, clampN });
   });
   const close = () => mask.remove();
   mask.querySelector('#rangePopCancel').onclick = close;
   mask.onclick = e => { if (e.target === mask) close(); };
   mask.querySelector('#rangePopSave').onclick = () => {
-    ranges.forEach(({ input, r }) => {
-      input.value = r.value;
+    ranges.forEach(({ input, r, num, clampN }) => {
+      const n = clampN(num && num.value !== '' ? num.value : r.value);
+      r.value = n;
+      input.value = n;
       try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
       try { input.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
     });
@@ -42106,8 +42395,14 @@ maybeMallCatchUp();
 initBackgroundMessaging();
 setTimeout(() => {
   try {
-    const q = new URLSearchParams(location.search).get('openChat');
-    if (q) openChatFromPush(q);
+    const sp = new URLSearchParams(location.search);
+    const q = sp.get('openChat');
+    const pushSub = sp.get('pushSub');
+    if (pushSub) {
+      const ps = getPushState();
+      savePushState(Object.assign({}, ps, { enabled: true, id: pushSub, at: Date.now() }));
+    }
+    if (q) openChatFromPush(q, pushSub);
   } catch (_) {}
 }, 1500);
 initMomentAutoPosting();
