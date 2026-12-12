@@ -1239,6 +1239,9 @@
   .zk-card .zk-text { flex: 1; min-width: 0; font-size: 13px; color: var(--text); line-height: 1.45; word-break: break-word; }
   .zk-card .zk-edit { flex-shrink: 0; font-size: 13px; color: #a3b2c4; padding: 2px 1px; }
   .zk-move-lib-title { font-size: 11px; color: var(--text-soft); margin: 2px 2px 7px; font-weight: 600; }
+  .zk-move-mode { display: flex; gap: 6px; margin: 0 0 8px; }
+  .zk-move-mode button { flex: 1; height: 32px; border: none; border-radius: 10px; background: #eef4fb; color: var(--blue-deep); font-size: 11px; font-family: inherit; cursor: pointer; }
+  .zk-move-mode button.on { background: var(--blue-deep); color: #fff; font-weight: 700; }
   .zk-card.readonly { cursor: default; }
   .zk-check {
     width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0;
@@ -2827,7 +2830,7 @@
   }
   .np-play svg { width: 25px; height: 25px; }
   .music-spin { animation: spin 1s linear infinite; }
-  .np-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 9.5px; color: var(--text-soft); }
+  .np-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 9.5px; color: var(--text-soft); cursor: pointer; }
   .np-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(120,140,170,0.28); cursor: pointer; }
   .np-dot.on { width: 14px; border-radius: 3px; background: var(--blue-deep); }
   .np-hint-text { margin-left: 4px; }
@@ -4806,6 +4809,7 @@
   .bv-player-up b { font-size: 12px; color: var(--text); }
   .bv-player-up small { font-size: 9px; color: var(--text-soft); }
   .bv-open-mini { flex-shrink: 0; font-size: 9px; color: #fb7299; text-decoration: none; border: 1px solid rgba(251,114,153,.4); border-radius: 10px; padding: 3px 8px; }
+  .bv-share-btn { flex-shrink: 0; font-size: 9px; color: #5b7ea8; background: #eef4fb; border: none; border-radius: 10px; padding: 4px 9px; font-family: inherit; cursor: pointer; }
   .bv-reinvite { margin-top: 10px; width: 100%; height: 30px; border: 1px dashed rgba(251,114,153,.45); background: transparent; border-radius: 9px; color: #fb7299; font-size: 10.5px; font-family: inherit; cursor: pointer; }
   .bv-lock { margin-top: 14px; text-align: center; padding: 18px 14px; border-radius: 14px; background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.95); color: var(--text-soft); font-size: 11px; }
   .bv-lock-ic { font-size: 26px; margin-bottom: 6px; }
@@ -6777,6 +6781,7 @@ function storeSet(key, val) {
     localStorage.setItem(key, JSON.stringify(val));
     if (key !== STORE_PREFIX + 'sync_cfg' && typeof scheduleAutoSync === 'function') scheduleAutoSync();
     if (key !== LS.backupCfg && key !== LS.backupMeta && typeof scheduleAutoBackup === 'function') scheduleAutoBackup();
+    if ((key === LS.contacts || key === LS.zika || key === LS.zikaContacts || key === LS.zikaFunc) && typeof schedulePushConfigRefresh === 'function') schedulePushConfigRefresh();
   } catch (e) {
     console.warn('localStorage 写入失败：' + key, e);
     if (!window.__mnStorageWarned) {
@@ -8565,7 +8570,22 @@ async function initServiceWorker() {
   try {
     bgSwReg = await navigator.serviceWorker.register('bg-sw.js');
     try { await navigator.serviceWorker.ready; } catch (_) {}
+    try {
+      navigator.serviceWorker.addEventListener('message', e => {
+        const d = e.data || {};
+        if (d.type === 'openChat' && d.cid) openChatFromPush(d.cid);
+        else if (d.type === 'pushArrived') fetchPushPending(true);
+      });
+    } catch (_) {}
   } catch (_) { bgSwReg = null; }
+}
+function openChatFromPush(cid) {
+  if (!cid) return;
+  const c = getContacts().find(x => x.id === cid);
+  if (!c) return;
+  openApp('通信');
+  comState = { view: 'chat', contactId: cid };
+  renderCom();
 }
 function bgDelayMs(hours) {
   const h = Math.max(1, Math.min(24, Number(hours) || 3));
@@ -8581,6 +8601,181 @@ function clearBgPending(id) {
   if (!s.pending[id]) return;
   delete s.pending[id];
   saveBgState(s);
+}
+
+/* ===== 手机 Web Push：息屏 / 退出 App 也能收通知 ===== */
+const PUSH_STATE_KEY = 'mnPushV1';
+function getPushState() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PUSH_STATE_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch (_) { return {}; }
+}
+function savePushState(v) {
+  try { localStorage.setItem(PUSH_STATE_KEY, JSON.stringify(v || {})); } catch (_) {}
+}
+function pushEnabled() { return !!getPushState().enabled; }
+function pushServerBase() {
+  try {
+    const s = String((getQqState() || {}).server || '').trim().replace(/\/+$/, '');
+    if (s && /^https:\/\//i.test(s)) return s;
+  } catch (_) {}
+  try { return String(qqDefaultServer() || '').trim().replace(/\/+$/, ''); } catch (_) { return ''; }
+}
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function pushConfigPayload() {
+  const st = getSettings();
+  const contacts = getContacts().filter(c => !c.isGroup && !isContactBlocked(c)).map(c => {
+    let cards = [];
+    try {
+      cards = getAllCardsForContact(c.id, 'chat')
+        .map(z => String((z && z.text) || '').trim())
+        .filter(Boolean);
+    } catch (_) {}
+    if (!cards.length) cards = [String(c.name || 'Ta') + ' 想你了'];
+    return { id: c.id, name: c.name || 'Ta', emoji: c.emoji || '🌙', cards: cards.slice(0, 120) };
+  }).filter(c => c.cards.length);
+  return {
+    windowMin: Math.max(1, Math.min(1440, Number(st.charRateWindowMin) || 10)),
+    maxMsgs: Math.max(1, Math.min(200, Number(st.charRateMaxMsgs) || 15)),
+    contacts,
+  };
+}
+function pushSupported() {
+  return ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
+}
+async function enablePush() {
+  if (!pushSupported()) {
+    showToast('当前浏览器不支持后台推送，请用 Chrome / Edge，或把网页添加到主屏幕');
+    return;
+  }
+  try {
+    if (Notification.permission !== 'granted') {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') { showToast('没有获得通知权限'); return; }
+    }
+    await initServiceWorker();
+    if (!bgSwReg || !bgSwReg.pushManager) { showToast('Service Worker 没有注册成功'); return; }
+    const base = pushServerBase();
+    if (!base) { showToast('先设置服务器地址'); return; }
+    const keyRes = await fetch(base + '/push/public-key', { cache: 'no-store' });
+    const keyJson = await keyRes.json().catch(() => ({}));
+    if (!keyJson || !keyJson.publicKey) throw new Error((keyJson && keyJson.message) || '服务器没有返回推送公钥');
+    let sub = await bgSwReg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await bgSwReg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+      });
+    }
+    const res = await fetch(base + '/push/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub.toJSON(), config: pushConfigPayload() }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!j || !j.ok) throw new Error((j && j.message) || '订阅失败');
+    savePushState({ enabled: true, id: j.id, at: Date.now(), base });
+    showToast('手机通知已开启，息屏 / 退出也能收');
+    const btn = document.getElementById('bgPushBtn');
+    if (btn) { btn.textContent = '已开启'; btn.classList.add('on'); }
+    const st = document.getElementById('bgPushState');
+    if (st) st.textContent = '已开启';
+  } catch (e) {
+    showToast('开启失败：' + (e && e.message ? e.message : '浏览器不支持'));
+  }
+}
+async function disablePush() {
+  const ps = getPushState();
+  try {
+    if (bgSwReg && bgSwReg.pushManager) {
+      const sub = await bgSwReg.pushManager.getSubscription();
+      if (sub) {
+        try {
+          await fetch(pushServerBase() + '/push/unsubscribe', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: ps.id, endpoint: sub.endpoint }),
+          });
+        } catch (_) {}
+        try { await sub.unsubscribe(); } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  savePushState({ enabled: false, id: '', at: Date.now(), base: ps.base || '' });
+  showToast('手机通知已关闭');
+  const btn = document.getElementById('bgPushBtn');
+  if (btn) { btn.textContent = '开启'; btn.classList.remove('on'); }
+  const st = document.getElementById('bgPushState');
+  if (st) st.textContent = '未开启';
+}
+async function refreshPushConfig() {
+  const ps = getPushState();
+  if (!ps.enabled || !ps.id) return;
+  const base = pushServerBase();
+  if (!base) return;
+  try {
+    await fetch(base + '/push/config', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ps.id, config: pushConfigPayload() }),
+    });
+  } catch (_) {}
+}
+let pushPollBusy = false;
+let pushLastPoll = 0;
+let pushConfigTimer = null;
+function schedulePushConfigRefresh() {
+  try {
+    if (!pushEnabled()) return;
+    if (pushConfigTimer) clearTimeout(pushConfigTimer);
+    pushConfigTimer = setTimeout(() => {
+      pushConfigTimer = null;
+      refreshPushConfig();
+    }, 12000);
+  } catch (_) {}
+}
+async function fetchPushPending(force) {
+  const ps = getPushState();
+  if (!ps.enabled || !ps.id) return;
+  const now = Date.now();
+  if (!force && now - pushLastPoll < 15000) return;
+  if (pushPollBusy) return;
+  pushPollBusy = true;
+  pushLastPoll = now;
+  try {
+    const base = pushServerBase();
+    if (!base) return;
+    const res = await fetch(base + '/push/pending?id=' + encodeURIComponent(ps.id), { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    const items = (j && j.items) || [];
+    if (!items.length) return;
+    const added = [];
+    items.forEach(it => {
+      if (!it || !it.cid || !it.text) return;
+      if (!getContacts().some(c => c.id === it.cid)) return;
+      const arr = getChats()[it.cid] || [];
+      if (arr.some(m => m.pushId === it.id)) return;
+      addMsg(it.cid, { from: 'them', type: 'text', text: it.text, time: it.time || Date.now(), pushId: it.id, silent: true });
+      added.push(it.id);
+    });
+    if (added.length) {
+      try {
+        await fetch(base + '/push/ack', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: ps.id, ids: items.map(x => x.id) }),
+        });
+      } catch (_) {}
+      if (currentApp === '通信' && comState.view === 'chat') renderChat();
+      else if (currentApp === '通信' && comState.view === 'list') renderComList();
+    }
+  } catch (_) {}
+  finally { pushPollBusy = false; }
 }
 function showIncomingBanner(cid, title, text, action) {
   const phone = document.querySelector('.phone') || document.body;
@@ -8712,28 +8907,43 @@ function processBgPending() {
   });
   if (changed) saveBgState(s);
 }
+function bgRateConf() {
+  const st = getSettings();
+  const winMin = Math.max(1, Math.min(1440, Number(st.charRateWindowMin) || 10));
+  const maxMsgs = Math.max(1, Math.min(200, Number(st.charRateMaxMsgs) || 15));
+  const win = winMin * 60000;
+  return { win, max: maxMsgs, min: winMin, interval: Math.max(60000, win / maxMsgs) };
+}
 function checkBgProactive() {
   const s = getBgState();
   if (!s.enabled) { saveBgState(s); return; }
   const now = Date.now();
-  if (!s.nextAt) { s.nextAt = now + bgDelayMs(s.everyHours); saveBgState(s); return; }
-  let sent = 0;
-  while (now >= s.nextAt && sent < 2) {
-    const contacts = getContacts().filter(c => !isContactBlocked(c));
-    const candidates = contacts.filter(c => !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id));
-    if (candidates.length) {
-      const c = candidates[Math.floor(Math.random() * candidates.length)];
-      const msgs = buildReplies(c.id, 1);
-      const m = msgs[0];
-      if (m) {
-        m.time = Math.max(1, s.nextAt + Math.floor(Math.random() * 60000));
-        addMsg(c.id, m);
-      }
-    }
-    sent++;
-    s.nextAt = s.nextAt + bgDelayMs(s.everyHours);
+  const cfg = bgRateConf();
+  if (!s.nextAt) {
+    s.nextAt = now + cfg.interval * (0.6 + Math.random() * 0.8);
+    saveBgState(s);
+    return;
   }
-  if (now >= s.nextAt) s.nextAt = now + bgDelayMs(s.everyHours);
+  if (now < s.nextAt) return;
+  const contacts = getContacts().filter(c => !isContactBlocked(c));
+  const candidates = contacts.filter(c =>
+    !(currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) &&
+    !charRateBlocked(c.id)
+  );
+  if (!candidates.length) {
+    s.nextAt = now + Math.min(cfg.interval, 5 * 60000);
+    saveBgState(s);
+    return;
+  }
+  const c = candidates[Math.floor(Math.random() * candidates.length)];
+  const m = buildReplies(c.id, 1)[0];
+  if (m) {
+    m.time = now;
+    addMsg(c.id, m);
+  }
+  /* 把下一条排到一段时间以后：窗口 / 条数，再加一点随机，
+     所以「1 小时 10 条」会大约每 6 分钟一条，而不是一次性发完。 */
+  s.nextAt = now + Math.max(60000, cfg.interval * (0.75 + Math.random() * 0.5));
   saveBgState(s);
 }
 function checkPeriodReminder() {
@@ -8767,7 +8977,8 @@ function checkPeriodReminder() {
 }
 function bgWork() {
   processBgPending();
-  checkBgProactive();
+  if (pushEnabled()) fetchPushPending(false);
+  else checkBgProactive();
   try { processMomentAutoPosts(); } catch (_) {}
   try { processMomentReactions(); } catch (_) {}
   checkPeriodReminder();
@@ -8820,6 +9031,7 @@ function initBackgroundMessaging() {
   bgTickTimer = setInterval(bgTick, 30000);
   setTimeout(bgTick, 2500);
   setTimeout(bgCatchUp, 5000);
+  setTimeout(() => { refreshPushConfig(); fetchPushPending(true); }, 6500);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       const s = getBgState();
@@ -8841,6 +9053,7 @@ function requestNotifyPermission() {
 }
 function showBackgroundSettings() {
   const s = getBgState();
+  const st = getSettings();
   const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
   showModal(`<div class="modal-title">后台保活与消息通知</div>
     <div class="set-row"><span class="set-label">后台保活</span><span class="switch${s.enabled ? ' on' : ''}" id="bgEnabled"><i></i></span></div>
@@ -8849,25 +9062,69 @@ function showBackgroundSettings() {
     <div class="set-row"><span class="set-label">通知权限</span><b id="bgNotifyState" style="font-size:10px;color:var(--blue-deep)">${perm === 'granted' ? '已授权' : perm === 'denied' ? '被拒绝' : perm === 'unsupported' ? '不支持' : '未授权'}</b></div>
     <button class="btn-ghost" id="bgPermBtn" style="height:34px;font-size:11px">开启系统通知权限</button>
     <button class="btn-ghost" id="bgInstallBtn" style="height:34px;font-size:11px">安装到桌面 / 添加 App</button>
+    <div class="set-row"><span class="set-label">手机通知（息屏 / 退出）</span><b id="bgPushState" style="font-size:10px;color:var(--blue-deep)">${getPushState().enabled ? '已开启' : '未开启'}</b></div>
+    <button class="btn-ghost" id="bgPushBtn" style="height:34px;font-size:11px">${getPushState().enabled ? '已开启' : '开启手机通知'}</button>
+    <button class="btn-ghost" id="bgPushTest" style="height:34px;font-size:11px">测试手机通知</button>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">开启后由香港服务器通过 Web Push 发通知，手机息屏或退出网页也能收到。iPhone 需要 iOS 16.4+ 并先「添加到主屏幕」；安卓 Chrome 可以直接开。主动消息会按上面的频率由服务器分散发送。</div>
     <div class="rp-note" style="text-align:left;margin:-2px 0 10px">iPhone 用 Safari：分享 → 添加到主屏幕；安卓 Chrome：右上角菜单 → 安装应用 / 添加到主屏幕。必须用 HTTPS 打开才能安装和弹通知。</div>
     <div class="set-group">
-      <div class="set-group-head"><span>最长主动消息间隔</span><b id="bgHoursVal">${s.everyHours} 小时</b></div>
-      <input type="range" min="1" max="24" id="bgHours" value="${s.everyHours}">
+      <div class="set-group-head"><span>主动消息频率</span><b id="bgRateVal">每 ${st.charRateWindowMin} 分钟最多 ${st.charRateMaxMsgs} 条</b></div>
+      <div class="set-sub-row">
+        <span class="sub-label">时间(分)</span>
+        <input type="range" min="1" max="120" id="bgRateWindow" value="${st.charRateWindowMin}">
+        <span class="set-val" id="bgRateWindowVal">${st.charRateWindowMin}分</span>
+      </div>
+      <div class="set-sub-row">
+        <span class="sub-label">最多条数</span>
+        <input type="range" min="1" max="50" id="bgRateMax" value="${st.charRateMaxMsgs}">
+        <span class="set-val" id="bgRateMaxVal">${st.charRateMaxMsgs}条</span>
+      </div>
     </div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 会在 0.5~1 倍这个时间之间随机给你发消息；切到后台后，朋友圈也会继续自动发、自动评论和回复。完全关闭浏览器后不能实时运行，重新打开会把错过的内容补上。</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 会把这 N 条消息分散在整个时间段里发，不会一次性发完。每个梦角单独计算；切到后台后，朋友圈也会继续自动发、自动评论和回复。</div>
     <button class="btn-ghost" id="bgTestBtn" style="height:34px;font-size:11px">测试一条主动消息</button>
     <button class="btn-primary" id="bgClose">保存并关闭</button>`);
   const enabled = document.getElementById('bgEnabled');
   const notify = document.getElementById('bgNotify');
-  const hours = document.getElementById('bgHours');
+  const bgRateWindow = document.getElementById('bgRateWindow');
+  const bgRateMax = document.getElementById('bgRateMax');
+  const refreshBgRate = () => {
+    document.getElementById('bgRateWindowVal').textContent = st.charRateWindowMin + '分';
+    document.getElementById('bgRateMaxVal').textContent = st.charRateMaxMsgs + '条';
+    document.getElementById('bgRateVal').textContent = '每 ' + st.charRateWindowMin + ' 分钟最多 ' + st.charRateMaxMsgs + ' 条';
+  };
   enabled.onclick = () => { enabled.classList.toggle('on'); s.enabled = enabled.classList.contains('on'); saveBgState(s); };
   notify.onclick = () => { notify.classList.toggle('on'); s.notify = notify.classList.contains('on'); saveBgState(s); };
-  hours.oninput = () => {
-    s.everyHours = Math.max(1, Math.min(24, +hours.value || 3));
-    saveBgState(s);
-    document.getElementById('bgHoursVal').textContent = s.everyHours + ' 小时';
+  bgRateWindow.oninput = () => {
+    st.charRateWindowMin = Math.max(1, Math.min(120, +bgRateWindow.value || 10));
+    saveSettings(st);
+    s.nextAt = 0; saveBgState(s);
+    refreshBgRate();
+    setTimeout(refreshPushConfig, 800);
+  };
+  bgRateMax.oninput = () => {
+    st.charRateMaxMsgs = Math.max(1, Math.min(50, +bgRateMax.value || 15));
+    saveSettings(st);
+    s.nextAt = 0; saveBgState(s);
+    refreshBgRate();
+    setTimeout(refreshPushConfig, 800);
   };
   document.getElementById('bgPermBtn').onclick = requestNotifyPermission;
+  document.getElementById('bgPushBtn').onclick = async () => {
+    if (getPushState().enabled) await disablePush();
+    else await enablePush();
+  };
+  document.getElementById('bgPushTest').onclick = async () => {
+    const ps = getPushState();
+    if (!ps.enabled || !ps.id) { showToast('先开启手机通知'); return; }
+    try {
+      const r = await fetch(pushServerBase() + '/push/test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: ps.id }),
+      });
+      const j = await r.json().catch(() => ({}));
+      showToast(j && j.ok ? '已发送测试通知' : '测试失败：' + ((j && j.message) || '服务器未响应'));
+    } catch (e) { showToast('测试失败：' + (e && e.message ? e.message : '网络错误')); }
+  };
   document.getElementById('bgInstallBtn').onclick = async () => {
     if (deferredInstallPrompt) {
       try { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; } catch (_) {}
@@ -9448,7 +9705,7 @@ function addMsg(id, msg) {
       else { try { renderComList(); } catch (_) {} }
     }
   }
-  if (msg.from === 'them' && typeof maybeNotifyIncoming === 'function') {
+  if (msg.from === 'them' && !msg.silent && typeof maybeNotifyIncoming === 'function') {
     try { maybeNotifyIncoming(id, msg); } catch (_) {}
   }
 }
@@ -10300,14 +10557,14 @@ function msgHTML(m) {
   } else if (m.type === 'music') {
     inner = `<div class="msg-music" data-msong="${m.songId || ''}">
       <span class="mm-cover"${m.coverUrl ? ` style="background-image:url('${escHTML(imgSrc(m.coverUrl))}'),linear-gradient(135deg,#c6dcef,#c6c9ea)"` : ''}></span>
-      <span class="mm-info"><small>邀你一起听</small><b>${escHTML(m.title || '这首歌')}</b><span>${escHTML(m.artist || '')}</span></span>
+      <span class="mm-info"><small>${m.shared ? '分享了一首歌' : '邀你一起听'}</small><b>${escHTML(m.title || '这首歌')}</b><span>${escHTML(m.artist || '')}</span></span>
       <span class="mm-play">▶</span>
     </div>`;
   } else if (m.type === 'biliInvite') {
     const mbiCover = m.cover ? ` style="background-image:url('${escHTML(imgSrc(m.cover))}')"` : '';
     inner = `<div class="msg-bili-invite" data-biliinvite="${escHTML(m.videoId || '')}">
       <span class="mbi-cover"${mbiCover}>${m.cover ? '' : '📺'}</span>
-      <span class="mbi-info"><small>${m.from === 'me' ? '邀请 Ta 一起看' : '想和你一起看'}</small><b>${escHTML(m.title || 'B站视频')}</b><span>${escHTML(m.up || '哔哩哔哩')} · 点击打开</span></span>
+      <span class="mbi-info"><small>${m.shared ? '分享了一个视频' : (m.from === 'me' ? '邀请 Ta 一起看' : '想和你一起看')}</small><b>${escHTML(m.title || 'B站视频')}</b><span>${escHTML(m.up || '哔哩哔哩')} · 点击打开</span></span>
     </div>`;
   } else if (m.type === 'jjInvite') {
     inner = `<div class="msg-bili-invite" data-jjinvite="${escHTML(m.bookId || '')}">
@@ -13411,6 +13668,9 @@ function renderChat() {
   msgsEl.querySelectorAll('[data-biliinvite]').forEach(el => {
     el.onclick = e => { e.stopPropagation(); const vid = el.dataset.biliinvite; if (vid) openBiliFromChat(vid); };
   });
+  msgsEl.querySelectorAll('[data-msong]').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); const sid = el.dataset.msong; if (sid) openMusicFromChat(sid); };
+  });
   msgsEl.querySelectorAll('[data-momentopen]').forEach(el => {
     el.onclick = e => {
       e.stopPropagation();
@@ -15687,13 +15947,19 @@ function showChatSettings(tab) {
       document.getElementById('setRateMaxVal').textContent = s.charRateMaxMsgs + '条';
       document.getElementById('setRateLimitVal').textContent = s.charRateWindowMin + ' 分钟内最多 ' + s.charRateMaxMsgs + ' 条';
     };
+    const resetPushRate = () => {
+      const bg = getBgState();
+      bg.nextAt = 0;
+      saveBgState(bg);
+      setTimeout(refreshPushConfig, 800);
+    };
     rateWin.addEventListener('input', () => {
       s.charRateWindowMin = Math.max(1, Math.min(120, +rateWin.value || 10));
-      refreshRateLimit(); saveSettings(s);
+      refreshRateLimit(); saveSettings(s); resetPushRate();
     });
     rateMax.addEventListener('input', () => {
       s.charRateMaxMsgs = Math.max(1, Math.min(50, +rateMax.value || 15));
-      refreshRateLimit(); saveSettings(s);
+      refreshRateLimit(); saveSettings(s); resetPushRate();
     });
   }
 
@@ -18343,7 +18609,15 @@ function zkOtherLibs() {
     const lib = 'contact:' + c.id;
     if (lib !== zkLib) out.push({ lib, name: c.name + ' · 私人字卡' });
   });
+  FUNC_ZIKA_DEFS.forEach(d => {
+    const lib = 'func:' + d.id;
+    if (lib !== zkLib) out.push({ lib, name: d.name + ' · 专用字卡' });
+  });
   return out;
+}
+function cloneZkCards(cards) {
+  const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  return (cards || []).map((z, i) => Object.assign({}, z, { id: 'zkc' + stamp + i }));
 }
 function showZkMove() {
   if (!zkSelected.size) { showToast('先选择要移动的字卡'); return; }
@@ -18351,32 +18625,46 @@ function showZkMove() {
   const ung = zkUngroupedCat(cats);
   const groups = cats.filter(c => c.id !== ZK_UNGROUPED);
   const others = zkOtherLibs();
+  let copyMode = false;
   showModal(`
-    <div class="modal-title">移动字卡</div>
-    <div class="rp-note" style="text-align:left;margin:-4px 0 10px">已选 ${zkSelected.size} 张字卡</div>
-    <div class="zk-move-lib-title">移动到当前库的其他分组</div>
+    <div class="modal-title">移动 / 复制字卡</div>
+    <div class="rp-note" style="text-align:left;margin:-4px 0 8px">已选 ${zkSelected.size} 张字卡</div>
+    <div class="zk-move-mode">
+      <button data-zkcopy="0" class="on">移动</button>
+      <button data-zkcopy="1">复制</button>
+    </div>
+    <div class="rp-note" id="zkMoveModeNote" style="text-align:left;margin:-2px 0 10px">移动：原字卡库删除；复制：原字卡库保留</div>
+    <div class="zk-move-lib-title">当前库的其他分组</div>
     <div class="zk-move-list">
       ${groups.map(c => `<button class="zk-move-item" data-move="${c.id}">${ZK_ICONS.folder}<span>${escHTML(c.name)}</span><em>${zkCardCount(c)} 张</em></button>`).join('')}
       <button class="zk-move-item" data-move="${ZK_UNGROUPED}">${ZK_ICONS.folder}<span>未分组</span><em>${ung ? zkCardCount(ung) : 0} 张</em></button>
-      <button class="zk-move-item new" id="zkMoveNew">${ZK_ICONS.plus}<span>新建分组并移动</span></button>
+      <button class="zk-move-item new" id="zkMoveNew">${ZK_ICONS.plus}<span>新建分组并${copyMode ? '复制' : '移动'}</span></button>
     </div>
-    <div class="zk-move-lib-title">移动到其他字卡库</div>
+    <div class="zk-move-lib-title">其他字卡库（公共 / 私人 / 各 App 专用）</div>
     <div class="zk-move-list">
       ${others.length ? others.map(o => `<button class="zk-move-item lib" data-movelib="${escHTML(o.lib)}">${ZK_ICONS.folder}<span>${escHTML(o.name)}</span><em>会进入未分组</em></button>`).join('')
         : '<div class="zk-hint" style="margin:0">没有其他字卡库</div>'}
     </div>
     <button class="btn-ghost" id="zkMoveCancel">取消</button>`);
   document.getElementById('zkMoveCancel').onclick = hideModal;
-  document.getElementById('zkMoveNew').onclick = () => showZkNewCategory(name => zkDoMove(null, name));
+  document.querySelectorAll('[data-zkcopy]').forEach(b => b.onclick = () => {
+    copyMode = b.dataset.zkcopy === '1';
+    document.querySelectorAll('[data-zkcopy]').forEach(x => x.classList.toggle('on', x === b));
+    const note = document.getElementById('zkMoveModeNote');
+    if (note) note.textContent = copyMode ? '复制：原字卡库保留，目标库多一份' : '移动：原字卡库删除';
+    const newBtn = document.getElementById('zkMoveNew');
+    if (newBtn) newBtn.innerHTML = `${ZK_ICONS.plus}<span>新建分组并${copyMode ? '复制' : '移动'}</span>`;
+  });
+  document.getElementById('zkMoveNew').onclick = () => showZkNewCategory(name => zkDoMove(null, name, copyMode));
   document.querySelectorAll('[data-move]').forEach(b => {
-    b.onclick = () => zkDoMove(b.dataset.move);
+    b.onclick = () => zkDoMove(b.dataset.move, '', copyMode);
   });
   document.querySelectorAll('[data-movelib]').forEach(b => {
-    b.onclick = () => zkDoMoveToLib(b.dataset.movelib);
+    b.onclick = () => zkDoMoveToLib(b.dataset.movelib, copyMode);
   });
 }
 
-function zkDoMove(targetId, newName) {
+function zkDoMove(targetId, newName, copyMode) {
   if (!zkSelected.size) { hideModal(); return; }
   const cats = getLib(zkLib);
   let target;
@@ -18389,46 +18677,42 @@ function zkDoMove(targetId, newName) {
     target = cats.find(c => c.id === targetId);
   }
   if (!target) { hideModal(); return; }
-  const moved = [];
-  cats.forEach(c => {
-    const keep = [];
-    (c.cards || []).forEach(z => {
-      if (c.id !== target.id && zkSelected.has(z.id)) moved.push(z);
-      else keep.push(z);
-    });
-    c.cards = keep;
-  });
-  target.cards = (target.cards || []).concat(moved);
+  const selected = [];
+  cats.forEach(c => (c.cards || []).forEach(z => { if (zkSelected.has(z.id)) selected.push(z); }));
+  if (!selected.length) { hideModal(); return; }
+  if (!copyMode) {
+    cats.forEach(c => { c.cards = (c.cards || []).filter(z => !zkSelected.has(z.id)); });
+  }
+  const add = copyMode ? cloneZkCards(selected) : selected;
+  target.cards = (target.cards || []).concat(add);
   target.hidden = false;
   saveLib(zkLib, cats);
   zkSelected.clear();
   hideModal();
   renderZika();
-  showToast(`已移动 ${moved.length} 张到「${target.name}」`);
+  showToast(`${copyMode ? '已复制' : '已移动'} ${add.length} 张到「${target.name}」`);
 }
 
 /* 把选中的字卡移动到另一个字卡库（公共 / 其他梦角私人） */
-function zkDoMoveToLib(targetLib) {
+function zkDoMoveToLib(targetLib, copyMode) {
   if (!zkSelected.size || !targetLib || targetLib === zkLib) { hideModal(); return; }
   const srcCats = getLib(zkLib);
-  const moved = [];
-  srcCats.forEach(c => {
-    const keep = [];
-    (c.cards || []).forEach(z => {
-      if (zkSelected.has(z.id)) moved.push(z); else keep.push(z);
-    });
-    c.cards = keep;
-  });
-  if (!moved.length) { hideModal(); showToast('没有可移动的字卡'); return; }
+  const selected = [];
+  srcCats.forEach(c => (c.cards || []).forEach(z => { if (zkSelected.has(z.id)) selected.push(z); }));
+  if (!selected.length) { hideModal(); showToast('没有可操作的字卡'); return; }
+  if (!copyMode) {
+    srcCats.forEach(c => { c.cards = (c.cards || []).filter(z => !zkSelected.has(z.id)); });
+    saveLib(zkLib, srcCats);
+  }
   const dstCats = getLib(targetLib).slice();
   const ung = zkEnsureUngrouped(dstCats);
-  ung.cards = (ung.cards || []).concat(moved);
-  saveLib(zkLib, srcCats);
+  const add = copyMode ? cloneZkCards(selected) : selected;
+  ung.cards = (ung.cards || []).concat(add);
   saveLib(targetLib, dstCats);
   zkSelected.clear();
   hideModal();
   renderZika();
-  showToast(`已移动 ${moved.length} 张到「${zkLibName(targetLib)}」`);
+  showToast(`${copyMode ? '已复制' : '已移动'} ${add.length} 张到「${zkLibName(targetLib)}」`);
 }
 
 /* 添加 / 修改 字卡 共用弹窗 */
@@ -21556,6 +21840,8 @@ function renderMusicPlayer() {
   appBody.querySelectorAll('[data-npview]').forEach(d => {
     d.onclick = () => setMusicLyricsView(d.dataset.npview === 'lyrics');
   });
+  const npHint = document.querySelector('.np-hint');
+  if (npHint) npHint.onclick = () => setMusicLyricsView(!musicLyricsOpen);
 
   const addLyrics = document.getElementById('npAddLyrics');
   if (addLyrics) addLyrics.onclick = () => showMusicLyricsEditor(song.id);
@@ -21650,6 +21936,7 @@ function bindNpSwipe() {
   let startX = 0, startY = 0, lastX = 0, lastT = 0, width = 0, active = false;
   const baseOffset = () => musicLyricsOpen ? -width : 0;
   el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
     if (e.target.closest('input,button')) return;
     startX = e.clientX; startY = e.clientY; lastX = e.clientX; lastT = Date.now();
     width = el.clientWidth; active = false;
@@ -21707,6 +21994,62 @@ function bindNpSwipe() {
   el.addEventListener('pointercancel', resetSwipe);
   el.addEventListener('lostpointercapture', () => {
     if (npSwipeState) resetSwipe();
+  });
+
+  /* 手机触摸备用：部分浏览器 pointermove 会在竖向手势时被取消，
+     这里直接用 touch 事件保证左右滑动一定能切到歌词页。 */
+  let tStartX = 0, tStartY = 0, tLastX = 0, tLastT = 0, tWidth = 0, tActive = false, tId = null;
+  const tBase = () => musicLyricsOpen ? -tWidth : 0;
+  el.addEventListener('touchstart', (e) => {
+    if (e.target.closest('input,button')) return;
+    const t = e.touches[0];
+    if (!t) return;
+    tStartX = t.clientX; tStartY = t.clientY; tLastX = t.clientX; tLastT = Date.now();
+    tWidth = el.clientWidth; tActive = false; tId = t.identifier;
+    track.style.transition = 'none';
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (tId === null) return;
+    const t = Array.from(e.touches).find(x => x.identifier === tId) || e.touches[0];
+    if (!t) return;
+    const dx = t.clientX - tStartX, dy = t.clientY - tStartY;
+    if (!tActive) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.05) return;
+      tActive = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    let move = tBase() + dx;
+    if (move > 0) move = move * 0.25;
+    if (move < -tWidth) move = -tWidth + (move + tWidth) * 0.25;
+    track.style.transform = `translateX(${move}px)`;
+    tLastX = t.clientX; tLastT = Date.now();
+    npSuppressClickUntil = Date.now() + 400;
+  }, { passive: false });
+  const tFinish = (e) => {
+    if (tId === null) return;
+    const t = Array.from(e.changedTouches || []).find(x => x.identifier === tId) || (e.changedTouches || [])[0];
+    if (!t) { tId = null; tActive = false; return; }
+    const dx = t.clientX - tStartX;
+    const dt = Math.max(1, Date.now() - tLastT);
+    const velocity = (t.clientX - tLastX) / dt;
+    if (tActive) {
+      let toLyrics = musicLyricsOpen;
+      if (dx < -28 || velocity < -0.3) toLyrics = true;
+      else if (dx > 26 || velocity > 0.3) toLyrics = false;
+      npSuppressClickUntil = Date.now() + 400;
+      settle(toLyrics);
+    } else {
+      track.style.transition = '';
+      track.style.transform = '';
+    }
+    tId = null; tActive = false;
+  };
+  el.addEventListener('touchend', tFinish);
+  el.addEventListener('touchcancel', () => {
+    track.style.transition = '';
+    track.style.transform = '';
+    tId = null; tActive = false;
   });
 }
 
@@ -21999,6 +22342,7 @@ function showMusicSongMenu(id) {
     <div class="modal-title" style="font-size:15px;line-height:1.5">${escHTML(song.title || '未命名歌曲')}</div>
     <div class="rp-note" style="margin:-8px 0 14px">${escHTML(song.artist || '未知歌手')}</div>
     <button class="music-menu-btn" id="mmPlay">播放这首歌</button>
+    <button class="music-menu-btn" id="mmShare">分享到聊天</button>
     <button class="music-menu-btn" id="mmFav">${song.fav ? '取消收藏' : '收藏这首歌'}</button>
     <button class="music-menu-btn" id="mmCover">设置封面</button>
     <button class="music-menu-btn" id="mmLyrics">编辑歌词</button>
@@ -22010,6 +22354,7 @@ function showMusicSongMenu(id) {
     <button class="btn-ghost" id="mmCancel">取消</button>`);
   document.getElementById('mmCancel').onclick = hideModal;
   document.getElementById('mmPlay').onclick = () => { hideModal(); musicPlaySong(id, true); };
+  document.getElementById('mmShare').onclick = () => { hideModal(); showMusicSharePicker(id); };
   document.getElementById('mmFav').onclick = () => {
     const data = getMusicData();
     const s = data.songs.find(x => x.id === id);
@@ -28781,6 +29126,7 @@ function renderBiliPlayer() {
     <div class="bv-player-meta">
       <span class="bv-up-av">📺</span>
       <span class="bv-player-up"><b>${escHTML(v.up)}</b><small>${bvCount(v.views)} 播放${v.joined ? ' · 和 ' + escHTML(who || 'Ta') + ' 一起看过' : ' · ' + escHTML(v.bvid || ('av' + v.aid))}</small></span>
+      <button class="bv-share-btn" id="bvShare">分享</button>
       <a class="bv-open-mini" href="${escHTML(biliHref(v))}" target="_blank" rel="noopener">原视频 ↗</a>
     </div>
     ${v.joined ? '<button class="bv-reinvite" id="bvReinvite">换一位梦角一起看</button>' : ''}
@@ -28788,6 +29134,8 @@ function renderBiliPlayer() {
 
   const chatEl = document.getElementById('bvChat');
   if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+  const bvShare = document.getElementById('bvShare');
+  if (bvShare) bvShare.onclick = () => showBiliSharePicker(v.id);
   biliBindChatSection(v);
 }
 function biliSendVideoMsg(videoId, text) {
@@ -28858,6 +29206,59 @@ function biliScheduleReply(videoId) {
     biliState.replyTimers.push(timer);
     delay += 700 + Math.random() * 700;
   });
+}
+
+/* ---------- 分享到聊天（B站 / 音乐） ---------- */
+function showShareContactPicker(title, hint, onPick) {
+  const cs = getContacts().filter(c => !c.isGroup);
+  if (!cs.length) { showToast('先去「通信」添加一个梦角'); return; }
+  showModal(`<div class="modal-title">${escHTML(title || '分享到聊天')}</div>
+    <div class="rp-note" style="text-align:left;margin:-6px 0 10px">${escHTML(hint || '选择分享给谁')}</div>
+    ${cs.map(c => `<button class="trace-pick" data-share-c="${c.id}">
+      <span class="trace-pick-avatar">${avatarHTML(c.emoji)}</span>
+      <b>${escHTML(c.name)}</b>
+    </button>`).join('')}
+    <button class="btn-ghost" id="sharePickClose">取消</button>`);
+  document.getElementById('sharePickClose').onclick = hideModal;
+  document.querySelectorAll('[data-share-c]').forEach(b => b.onclick = () => {
+    const c = cs.find(x => x.id === b.dataset.shareC);
+    hideModal();
+    if (c) onPick(c);
+  });
+}
+function shareBiliToChat(videoId, c) {
+  const v = biliVideoById(videoId);
+  if (!v || !c) return;
+  addMsg(c.id, {
+    from: 'me', type: 'biliInvite', shared: true,
+    videoId: v.id, title: v.title, up: v.up, cover: v.cover,
+    text: '分享了这个视频', time: Date.now(),
+  });
+  if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) renderChat();
+  showToast('已分享到和 ' + c.name + ' 的聊天');
+}
+function showBiliSharePicker(videoId) {
+  showShareContactPicker('分享视频', '把这个视频分享到和梦角的聊天里', c => shareBiliToChat(videoId, c));
+}
+function shareMusicToChat(songId, c) {
+  const song = musicSong(songId);
+  if (!song || !c) return;
+  addMsg(c.id, {
+    from: 'me', type: 'music', shared: true,
+    songId: song.id, title: song.title, artist: song.artist,
+    coverUrl: song.coverUrl || song.cover || '',
+    text: '分享了这首歌', time: Date.now(),
+  });
+  if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) renderChat();
+  showToast('已分享到和 ' + c.name + ' 的聊天');
+}
+function showMusicSharePicker(songId) {
+  showShareContactPicker('分享音乐', '把这首歌分享到和梦角的聊天里', c => shareMusicToChat(songId, c));
+}
+function openMusicFromChat(songId) {
+  if (!musicSong(songId)) { showToast('这首歌已经不在了'); return; }
+  if (currentApp !== '网易云') openApp('网易云');
+  musicPlaySong(songId, true, [songId]);
 }
 
 /* ---------- 邀请梦角一起看 ---------- */
@@ -41447,6 +41848,12 @@ initAssetStorage().then(() => {
 scheduleMallAutoRefresh();
 maybeMallCatchUp();
 initBackgroundMessaging();
+setTimeout(() => {
+  try {
+    const q = new URLSearchParams(location.search).get('openChat');
+    if (q) openChatFromPush(q);
+  } catch (_) {}
+}, 1500);
 initMomentAutoPosting();
 try { initServiceWorker(); } catch (_) {}
 initRandomRecommendations();
