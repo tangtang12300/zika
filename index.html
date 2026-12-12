@@ -110,7 +110,7 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; padding: 20px 0 24px;
   }
-  .time-hero .hi { font-size: 16px; font-weight: 600; color: var(--text-soft); letter-spacing: 2px; }
+  .time-hero .hi { font-size: 16px; font-weight: 600; color: var(--time-color, var(--text-soft)); letter-spacing: 2px; }
   .time-hero .hi span { color: var(--time-color, var(--blue-deep)); }
   .time-hero .clock { font-size: 92px; font-weight: 800; color: var(--time-color, var(--text)); line-height: 1; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
   .time-hero .date { font-size: 16px; color: var(--time-color, var(--text)); margin-top: 10px; font-weight: 600; }
@@ -7412,6 +7412,7 @@ const DEFAULT_SETTINGS = {
   nightMode: false,
   timeStampPos: 'belowBubble', // 时间戳：belowBubble / belowAvatar / behindBubble / off
   themeColor: '#a9c6e8',
+  fontColor: '',
   customCss: '',
   bubbleShape: 'default',
   bubbleShadow: 'soft',
@@ -15020,6 +15021,8 @@ async function scheduleRoundReply(c) {
       const planned = await scheduleServerReply(c, msgs, sec);
       if (planned) {
         serverReplyKeys[c.id] = planned.key;
+        /* 发出消息后马上显示“正在输入”，不用等到回复快到时才出现 */
+        armTypingIndicator(c.id);
         const firstDue = planned.due || Date.now();
         const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id;
         /* 快到回复时间时显示“正在输入” */
@@ -15572,6 +15575,16 @@ function applyOverallTheme(st) {
   root.style.setProperty('--app-deep', shadeColor(app, -32));
   root.style.setProperty('--app-bg1', mixHex(app, '#ffffff', 0.52));
   root.style.setProperty('--app-bg2', mixHex(app, '#ffffff', 0.78));
+  const font = normalizeHex(st.fontColor);
+  if (font) {
+    root.style.setProperty('--text', font);
+    root.style.setProperty('--text-soft', mixHex(font, '#ffffff', 0.32));
+    root.style.setProperty('--line', shadeColor(font, -15));
+  } else {
+    root.style.removeProperty('--text');
+    root.style.removeProperty('--text-soft');
+    root.style.removeProperty('--line');
+  }
 }
 function chatFontStack(kind) {
   if (kind === 'serif') return '"Songti SC", "SimSun", serif';
@@ -41069,6 +41082,7 @@ function showPersonalization() {
   const timeHex = normalizeHex(st.timeColor) || themeHex;
   const widgetHex = normalizeHex(st.widgetColor) || themeHex;
   const appHex = normalizeHex(st.appColor) || themeHex;
+  const fontHex = normalizeHex(st.fontColor) || '#5a6b80';
   showModal(`<div class="per-panel">
     <div class="modal-title">个性化</div>
     <div class="set-group">
@@ -41079,7 +41093,8 @@ function showPersonalization() {
     <div class="set-row"><span class="set-label">时间颜色</span><span class="set-actions"><input type="color" class="per-color" id="perTimePicker" value="${timeHex}"><button class="set-mini ghost" data-per-follow="timeColor">跟随主题</button></span></div>
     <div class="set-row"><span class="set-label">小组件颜色</span><span class="set-actions"><input type="color" class="per-color" id="perWidgetPicker" value="${widgetHex}"><button class="set-mini ghost" data-per-follow="widgetColor">跟随主题</button></span></div>
     <div class="set-row"><span class="set-label">App 颜色</span><span class="set-actions"><input type="color" class="per-color" id="perAppPicker" value="${appHex}"><button class="set-mini ghost" data-per-follow="appColor">跟随主题</button></span></div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 12px">整体主题色会同时影响聊天、时间、小组件和 App 图标；时间 / 小组件 / App 也可以单独选色。</div>
+    <div class="set-row"><span class="set-label">字体颜色</span><span class="set-actions"><input type="color" class="per-color" id="perFontPicker" value="${fontHex}"><button class="set-mini ghost" data-per-follow="fontColor">默认</button></span></div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 12px">字体颜色会覆盖全局文字颜色；时间 / 小组件 / App / 桌面的「晚安，xx」仍有各自颜色。</div>
     <div class="set-row">
       <span class="set-label">主页壁纸</span>
       <span class="set-actions">
@@ -41129,6 +41144,7 @@ function showPersonalization() {
   bindPerColor('perTimePicker', 'timeColor');
   bindPerColor('perWidgetPicker', 'widgetColor');
   bindPerColor('perAppPicker', 'appColor');
+  bindPerColor('perFontPicker', 'fontColor');
   document.querySelectorAll('[data-per-follow]').forEach(btn => {
     btn.onclick = () => {
       const key = btn.dataset.perFollow;
@@ -41136,9 +41152,9 @@ function showPersonalization() {
       s2[key] = '';
       saveSettings(s2);
       applyOverallTheme(s2);
-      const map = { timeColor: 'perTimePicker', widgetColor: 'perWidgetPicker', appColor: 'perAppPicker' };
+      const map = { timeColor: 'perTimePicker', widgetColor: 'perWidgetPicker', appColor: 'perAppPicker', fontColor: 'perFontPicker' };
       const el = document.getElementById(map[key]);
-      const c = normalizeHex(s2.themeColor) || '#a9c6e8';
+      const c = key === 'fontColor' ? '#5a6b80' : (normalizeHex(s2.themeColor) || '#a9c6e8');
       if (el) el.value = c;
       showToast('已跟随整体主题');
     };
