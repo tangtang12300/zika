@@ -18568,6 +18568,11 @@ function refreshBuiltinCounts() {
   });
 }
 
+function renderZikaKeepScroll() {
+  const sc = appBody.scrollTop;
+  renderZika();
+  appBody.scrollTop = sc;
+}
 function renderBuiltinKeepScroll() {
   const sc = appBody.scrollTop;
   const row = appBody.querySelector('.zk-builtin-groups');
@@ -18878,11 +18883,11 @@ function renderZika() {
   appBody.querySelectorAll('.zk-group-chip').forEach(t => {
     t.onclick = () => {
       zkFilter = zkFilter === t.dataset.gchip ? 'all' : t.dataset.gchip;
-      zkSelected.clear(); renderZika();
+      zkSelected.clear(); renderZikaKeepScroll();
     };
   });
   appBody.querySelectorAll('.zk-filter').forEach(t => {
-    t.onclick = () => { zkFilter = t.dataset.fil; zkSelected.clear(); renderZika(); };
+    t.onclick = () => { zkFilter = t.dataset.fil; zkSelected.clear(); renderZikaKeepScroll(); };
   });
   document.getElementById('zkManageCats').onclick = showManageCategories;
   document.getElementById('zkBulk').onclick = showZkBulkImport;
@@ -19413,7 +19418,8 @@ function zkClearAll() {
   const cats = getLib(zkLib);
   const total = cats.reduce((n, c) => n + zkCardCount(c), 0);
   if (!total) { showToast('这个库还没有字卡'); return; }
-  if (!confirm(`清除「${zkLibName(zkLib)}」里的全部 ${total} 张字卡？分组会保留。`)) return;
+  if (!confirm(`确定要删除「${zkLibName(zkLib)}」里的全部 ${total} 张字卡吗？分组会保留。`)) return;
+  if (!confirm('确定要删除全部字卡吗？此功能不可恢复。')) return;
   cats.forEach(c => { c.cards = []; });
   saveLib(zkLib, cats);
   zkSelected.clear();
@@ -19901,16 +19907,17 @@ function musicDelCover(key) {
 }
 function musicCoverUrl(song) {
   if (!song) return Promise.resolve('');
+  const coverUrl = musicAbsCover(song.coverUrl);
   if (song.cover) {
     if (musicCoverUrls[song.id]) return Promise.resolve(musicCoverUrls[song.id]);
     return musicGetCover(song.id).then(blob => {
-      if (!blob) return mediaSafeUrl(song.coverUrl || '');
+      if (!blob) return mediaSafeUrl(coverUrl);
       const url = URL.createObjectURL(blob);
       musicCoverUrls[song.id] = url;
       return url;
-    }).catch(() => mediaSafeUrl(song.coverUrl || ''));
+    }).catch(() => mediaSafeUrl(coverUrl));
   }
-  if (song.coverUrl) return Promise.resolve(mediaSafeUrl(song.coverUrl));
+  if (coverUrl) return Promise.resolve(mediaSafeUrl(coverUrl));
   return Promise.resolve('');
 }
 
@@ -20977,6 +20984,16 @@ function musicServerBase() {
   } catch (_) {}
   try { return String(qqDefaultServer() || '').trim().replace(/\/+$/, ''); } catch (_) { return ''; }
 }
+/* 服务端返回的封面是 /music/cover/xxx，这里补全成完整地址 */
+function musicAbsCover(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  if (s.charAt(0) === '/') {
+    const base = musicServerBase();
+    return base ? base + s : s;
+  }
+  return s;
+}
 async function musicSrcFor(song) {
   if (!song) return null;
   let src = null;
@@ -20985,7 +21002,14 @@ async function musicSrcFor(song) {
     const base = musicServerBase();
     src = base && song.fileId ? base + '/music/file/' + encodeURIComponent(song.fileId) : null;
   }
-  else if (song.kind === 'qq') src = await qqMusicPlayUrl(song.qqMid);
+  else if (song.kind === 'qq') {
+    src = await qqMusicPlayUrl(song.qqMid);
+    /* QQ 没有版权 / 需要 VIP 时，自动找网易云同一个歌名兜底 */
+    if (!src) {
+      const alt = await neteaseFallbackFor(song);
+      if (alt) src = await neteaseMusicPlayUrl(alt);
+    }
+  }
   else if (song.kind === 'netease') src = await neteaseMusicPlayUrl(song.neteaseId);
   else if (musicUrls[song.id]) src = musicUrls[song.id];
   else {
@@ -21057,7 +21081,7 @@ async function musicPlaySong(id, openPlayer, queue) {
   if (!src) {
     musicSyncButtons();
     showToast(song.kind === 'qq'
-      ? 'QQ 音乐播放失败：可能需要 VIP，或本地服务没有启动'
+      ? 'QQ 音乐没有播放地址（可能需要 VIP / 登录），网易云也没有找到免费版本'
       : song.kind === 'netease'
         ? '网易云没有返回播放地址：可能 VIP / 版权限制'
         : '歌曲文件丢失了，请重新导入');
@@ -22505,13 +22529,13 @@ function showMusicImport() {
     <input class="field" id="musicUrl" placeholder="https://...mp3" maxlength="500">
     <input class="field" id="musicUrlTitle" placeholder="歌曲名（可留空）" maxlength="40">
     <input class="field" id="musicUrlArtist" placeholder="歌手（可留空）" maxlength="30">
-    <div class="music-import-hint">链接需要是可直接播放的音频地址</div>
+    <div class="music-import-hint" id="musicUrlHint">支持 mp3 / m4a / flac 等直链，会自动读取歌名、歌手和内嵌封面；贴分享网页链接会走下面的解析</div>
     <button class="btn-primary" id="musicUrlAdd">添加并播放</button>
     <div class="music-or"><span>分享链接</span></div>
     <div class="music-import-label">QQ 音乐 / 网易云分享链接</div>
     <textarea class="field music-share-link" id="musicShareLink" placeholder="粘贴 QQ 音乐 / 网易云歌曲分享链接，例如：https://music.163.com/song?id=..." maxlength="1200"></textarea>
     <button class="btn-primary" id="musicParseBtn">解析并添加</button>
-    <div class="music-import-hint" id="musicParseHint">支持 songDetail / song?id= / 163cn.tv / c6.y.qq.com 短链；VIP 歌曲可能没有播放地址</div>
+    <div class="music-import-hint" id="musicParseHint">自动读取歌名、歌手和封面；支持 songDetail / song?id= / 163cn.tv / c6.y.qq.com 短链。QQ 没有版权的歌会自动找网易云同曲播放</div>
     <div class="music-or"><span>音乐接口</span></div>
     <div class="music-import-label">QQ 音乐 / 网易云 / B站共用这个地址</div>
     <input class="field" id="qqServerInput" value="${escHTML(getQqState().server)}" placeholder="http://192.168.1.5:3212" maxlength="160">
@@ -22671,28 +22695,73 @@ function showMusicImport() {
       } else if (j.platform === 'netease') {
         addNeteaseSong(j);
       } else if (j.platform === 'url') {
-        addMusicLinkSong(j.url, j.title || '链接音乐', j.artist || '未知歌手');
+        addMusicLinkSong(j.url, j.title || '链接音乐', j.artist || '未知歌手', j.cover || '');
       } else {
         throw new Error('不支持的链接');
       }
     } catch (e) {
+      /* 服务器解析失败：直接从分享文字里找歌曲 ID，至少保证能添加、能播放 */
+      const mid = (text.match(/songDetail\/([0-9A-Za-z]+)/) || text.match(/[?&](?:songmid|songMid|mid)=([0-9A-Za-z]+)/) || [])[1];
+      const neId = (text.match(/[?&]id=(\d+)/) || text.match(/music\.163\.com\/(?:#\/)?song\?id=(\d+)/) || text.match(/music\.163\.com\/song\/(\d+)/) || [])[1];
+      const shareTitle = (text.match(/《([^》]+)》/) || [])[1] || '';
+      try {
+        if (neId) {
+          addNeteaseSong({ id: neId, title: shareTitle, artist: '' });
+          return;
+        }
+        if (mid) {
+          const newId = addQqSongFromParse({ mid: mid, title: shareTitle || 'QQ 音乐歌曲', artist: '', cover: '' });
+          refreshQqSongMeta(newId, mid);
+          return;
+        }
+      } catch (_) {}
       if (hint) hint.textContent = '解析失败：' + (e && e.message ? e.message : '换个链接试试');
       btn.disabled = false; btn.textContent = '解析并添加';
     }
   };
 
-  document.getElementById('musicUrlAdd').onclick = () => {
+  document.getElementById('musicUrlAdd').onclick = async () => {
     const url = document.getElementById('musicUrl').value.trim();
     if (!/^https?:\/\//i.test(url)) { showToast('请填写 http(s) 音频链接'); return; }
+    /* 贴进来的是分享网页链接：自动转去「分享链接」解析，避免添加一个无法播放的网页 */
+    if (/music\.163\.com|y\.qq\.com|c6\.y\.qq\.com|i\.y\.qq\.com|163cn\.tv|qq\.com\/n\/ryqq/i.test(url)) {
+      const box = document.getElementById('musicShareLink');
+      if (box) box.value = url;
+      const pb = document.getElementById('musicParseBtn');
+      if (pb) pb.click();
+      return;
+    }
+    const btn = document.getElementById('musicUrlAdd');
+    const hint = document.getElementById('musicUrlHint');
     let title = document.getElementById('musicUrlTitle').value.trim();
-    const artist = document.getElementById('musicUrlArtist').value.trim() || '未知歌手';
+    let artist = document.getElementById('musicUrlArtist').value.trim();
+    let cover = '';
+    btn.disabled = true; btn.textContent = '读取歌曲信息…';
+    if (hint) hint.textContent = '正在读取歌名、歌手和封面…';
+    try {
+      const base = musicServerBase();
+      if (base) {
+        const r = await fetch(base + '/music/probe', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (j && j.ok) {
+          if (!title && j.title) title = j.title;
+          if (!artist && j.artist) artist = j.artist;
+          if (j.cover) cover = j.cover;
+        }
+      }
+    } catch (_) {}
     if (!title) {
       try {
         const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || '');
         title = name.replace(/\.[^.]+$/, '') || '未命名歌曲';
       } catch (_) { title = '未命名歌曲'; }
     }
-    addMusicLinkSong(url, title, artist);
+    btn.disabled = false; btn.textContent = '添加并播放';
+    if (hint) hint.textContent = cover ? '已读取歌名、歌手和封面' : '链接需要是可直接播放的音频地址';
+    addMusicLinkSong(url, title, artist || '未知歌手', cover);
   };
 }
 
@@ -22772,13 +22841,14 @@ async function migrateLocalMusicToServer() {
   showToast(`迁移完成：成功 ${ok} 首` + (fail ? `，失败 ${fail} 首` : ''));
 }
 
-async function addMusicLinkSong(url, title, artist) {
+async function addMusicLinkSong(url, title, artist, cover) {
   showToast('正在读取链接…');
   const duration = await probeMusicDuration(url);
   const data = getMusicData();
   const id = 'ms' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   data.songs.push({
     id, title, artist, kind: 'url', url, duration,
+    coverUrl: musicAbsCover(cover || ''),
     lyrics: '', addedAt: Date.now(),
   });
   saveMusicData(data);
@@ -22801,6 +22871,27 @@ async function neteaseMusicPlayUrl(id) {
     } catch (_) {}
   }
   return null;
+}
+function musicNormText(s) {
+  return String(s || '').toLowerCase().replace(/[\s\-_\/·•.,，。!！?？'"“”‘’()（）\[\]【】]/g, '');
+}
+async function neteaseFallbackFor(song) {
+  if (!song || !song.title) return '';
+  if (/^(qq 音乐歌曲|未命名歌曲|链接音乐)$/i.test(String(song.title).trim())) return '';
+  if (song.fallbackNeteaseId) return String(song.fallbackNeteaseId);
+  try {
+    const base = musicServerBase();
+    const artist = String(song.artist || '').split(/\s*\/\s*/)[0];
+    const keyword = String(song.title) + (artist && artist !== '未知歌手' ? ' ' + artist : '');
+    const items = await neteaseSearchSongs(keyword, base);
+    const want = musicNormText(song.title);
+    const hit = (items || []).find(it => musicNormText(it.title) === want) || null;
+    if (!hit) return '';
+    const data = getMusicData();
+    const s = data.songs.find(x => x.id === song.id);
+    if (s) { s.fallbackNeteaseId = String(hit.id); saveMusicData(data); }
+    return String(hit.id);
+  } catch (_) { return ''; }
 }
 async function neteaseFetchLyric(id) {
   if (!id) return '';
@@ -22826,7 +22917,7 @@ async function addNeteaseSong(item) {
     artist: (detail && detail.artist) || item.artist || '未知歌手',
     kind: 'netease',
     neteaseId: String(item.id),
-    coverUrl: (detail && detail.cover) || item.cover || '',
+    coverUrl: musicAbsCover((detail && detail.cover) || item.cover || ''),
     duration: ((detail && detail.duration) || item.duration || 0) / 1000,
     lyrics: '',
     addedAt: Date.now(),
@@ -22834,18 +22925,46 @@ async function addNeteaseSong(item) {
   saveMusicData(data);
   hideModal();
   musicPlaySong(id, true);
-  showToast('已添加网易云歌曲');
+  const nm = data.songs[data.songs.length - 1];
+  showToast('已添加「' + ((nm && nm.title) || '网易云歌曲') + '」' + (nm && nm.artist && nm.artist !== '未知歌手' ? ' · ' + nm.artist : ''));
 }
 
+async function refreshQqSongMeta(songId, mid) {
+  if (!songId || !mid) return;
+  try {
+    const base = musicServerBase();
+    if (!base) return;
+    const r = await fetch(base + '/music/parse', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://y.qq.com/n/ryqq/songDetail/' + encodeURIComponent(mid) }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j || !j.ok || j.platform !== 'qq') return;
+    const data = getMusicData();
+    const s = data.songs.find(x => x.id === songId);
+    if (!s) return;
+    if (j.title && j.title !== 'QQ 音乐歌曲') s.title = j.title;
+    if (j.artist && j.artist !== '未知歌手') s.artist = j.artist;
+    if (j.cover) s.coverUrl = musicAbsCover(j.cover);
+    if (j.duration) s.duration = Number(j.duration) || s.duration;
+    saveMusicData(data);
+    if (currentApp === '网易云') {
+      if (musicView === 'player' && musicSongId === songId) renderMusicPlayer();
+      else renderMusic();
+    }
+    /* 解析失败时先加的是占位歌名，拿到真实歌名后如果还没播起来，重试一次（会自动找网易云同曲） */
+    if (musicSongId === songId && (!musicAudio.src || musicAudio.paused)) musicPlaySong(songId, false);
+  } catch (_) {}
+}
 async function addQqSongFromParse(item) {
-  if (!item || !item.mid) return;
+  if (!item || !item.mid) return '';
   const data = getMusicData();
   const exists = data.songs.find(s => s.kind === 'qq' && s.qqMid === item.mid);
   if (exists) {
     hideModal();
     musicPlaySong(exists.id, true);
     showToast('这首歌已经在歌单里了');
-    return;
+    return exists.id;
   }
   const id = 'ms' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   data.songs.push({
@@ -22854,7 +22973,7 @@ async function addQqSongFromParse(item) {
     artist: item.artist || '未知歌手',
     kind: 'qq',
     qqMid: item.mid,
-    coverUrl: item.cover || '',
+    coverUrl: musicAbsCover(item.cover || ''),
     duration: Number(item.duration) || 0,
     lyrics: '',
     addedAt: Date.now(),
@@ -22862,7 +22981,8 @@ async function addQqSongFromParse(item) {
   saveMusicData(data);
   hideModal();
   musicPlaySong(id, true);
-  showToast('已添加「' + (item.title || 'QQ 音乐歌曲') + '」');
+  showToast('已添加「' + (item.title || 'QQ 音乐歌曲') + '」' + (item.artist && item.artist !== '未知歌手' ? ' · ' + item.artist : ''));
+  return id;
 }
 
 /* -------- 歌曲菜单 / 信息 / 歌词 -------- */
@@ -35177,6 +35297,11 @@ function showAsstAiConfig() {
   const st = getAiState();
   showModal(`<div class="modal-title">接入 AI</div>
     <div class="rp-note" style="text-align:left;margin:-4px 0 8px">填一个允许网页跨域调用的 OpenAI 兼容接口即可。密钥只保存在本机浏览器。</div>
+    ${aiBuiltinPaused(st) ? `<div class="asst-tip" style="margin:0 0 10px;color:#c47a4a">
+      <b>内置 AI 已暂停</b>
+      <p>当前用的是默认密钥，暂停后所有默认密钥请求都会被阻止。要使用下面的模型，先重新启用内置 AI；或者换成自己的 API 密钥。</p>
+      <button class="asst-tone-btn" id="asstAiEnable" style="margin-top:6px">重新启用内置 AI</button>
+    </div>` : ''}
     <div class="asst-field-label">接口地址</div>
     <input class="field" id="asstAiBase" value="${escHTML(st.baseUrl || '')}" placeholder="https://api.example.com/v1" maxlength="300">
     <div class="asst-field-label">API 密钥</div>
@@ -35200,6 +35325,14 @@ function showAsstAiConfig() {
   };
   document.getElementById('asstAiCancel').onclick = hideModal;
   document.getElementById('asstAiFull').onclick = () => { hideModal(); showAiSettings(); };
+  const asstEnable = document.getElementById('asstAiEnable');
+  if (asstEnable) asstEnable.onclick = () => {
+    const v = getAiState();
+    v.useBuiltin = true;
+    saveAiState(v);
+    showToast('已重新启用内置 AI');
+    showAsstAiConfig();
+  };
   document.getElementById('asstAiTest').onclick = async () => {
     const out = document.getElementById('asstAiTestOut');
     const v = read();
