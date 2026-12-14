@@ -4639,6 +4639,32 @@
 
   /* ===== 朋友圈在聊天里的提醒 ===== */
   .msg-moment-notice { display: flex; align-items: center; gap: 9px; width: 240px; margin: 8px auto; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 3px 10px rgba(120,140,170,.08); cursor: pointer; }
+  /* 合并转发卡片 */
+  .msg-merge { width: 220px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.95); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 3px 10px rgba(120,140,170,.08); cursor: pointer; color: var(--text); }
+  .app-view.night .msg-merge { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.1); }
+  .msg-merge-title { font-size: 13px; font-weight: 700; line-height: 1.45; margin-bottom: 6px; word-break: break-word; }
+  .msg-merge-preview { font-size: 11px; color: var(--text-soft); line-height: 1.6; }
+  .msg-merge-preview div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg-merge-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(120,140,170,.16); font-size: 10px; color: var(--text-soft); }
+  /* 合并转发详情页 */
+  .merge-page { position: absolute; inset: 0; z-index: 58; background: #f7f7f7; display: flex; flex-direction: column; animation: mergeSlideIn .22s ease; }
+  @keyframes mergeSlideIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .merge-head { flex-shrink: 0; display: flex; align-items: center; padding: calc(14px + env(safe-area-inset-top, 0px)) 8px 10px; background: #f7f7f7; border-bottom: 1px solid #e8e8e8; }
+  .merge-back { width: 38px; height: 36px; border: none; background: transparent; font-size: 26px; line-height: 1; color: #333; cursor: pointer; flex-shrink: 0; }
+  .merge-head-main { flex: 1; min-width: 0; text-align: center; }
+  .merge-head-title { font-size: 15px; font-weight: 700; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .merge-head-date { font-size: 10.5px; color: #999; margin-top: 2px; }
+  .merge-head-space { width: 38px; flex-shrink: 0; }
+  .merge-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 34px; -webkit-overflow-scrolling: touch; }
+  .merge-row { display: flex; gap: 10px; padding: 10px 0; }
+  .merge-av { width: 36px; height: 36px; border-radius: 6px; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; background: linear-gradient(135deg,#e8eef7,#e6e2f4); }
+  .merge-av img { width: 100%; height: 100%; object-fit: cover; }
+  .merge-main { flex: 1; min-width: 0; }
+  .merge-meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .merge-name { font-size: 12.5px; color: #576b95; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .merge-time { font-size: 10px; color: #b0b0b0; flex-shrink: 0; }
+  .merge-text { font-size: 14px; color: #222; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .merge-img { max-width: 150px; max-height: 170px; border-radius: 6px; display: block; margin-top: 4px; }
   .mmn-ic { width: 28px; height: 28px; border-radius: 8px; background: #f2f4f8; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
   .mmn-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .mmn-txt b { font-size: 11.5px; color: #3f4a5c; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7439,6 +7465,7 @@ const DEFAULT_SETTINGS = {
   roundGapSec: 3,     // 用户停止输入多少秒后判定为一轮
   replyCountMin: 1,   // 最少回复条数
   replyCountMax: 3,   // 最多回复条数
+  stickerRate: 25,    // 梦角回复时发送表情包的概率（%）
   charRateWindowMin: 10, // 消息频率：时间窗口（分钟）
   charRateMaxMsgs: 15,   // 消息频率：窗口内最多条数
   myAvatar: '🐰',  // 我的头像
@@ -7519,6 +7546,7 @@ const DEFAULT_SETTINGS = {
   statusMaxMin: 90,        // 状态切换最长间隔（分钟）
   uiScale: 1,              // 界面 / 字体缩放
   fontCss: '',             // 字体自定义 CSS
+  momentBgOpacity: 35,     // 朋友圈整页背景显示程度 0~100
 };
 function getSettings() {
   const saved = storeGet(LS.settings, {});
@@ -8354,6 +8382,7 @@ function openApp(name) {
   const screenEl = document.querySelector('.screen');
   if (screenEl && screenEl.scrollLeft) screenEl.scrollLeft = 0;
   clearChatBg();
+  closeMergeDetail();
   hideSheet();
   hideMsgMenu();
   replyQuote = null; multiMode = false; multiSelected = new Set();
@@ -8394,6 +8423,7 @@ function closeApp() {
   replyQuote = null; multiMode = false; multiSelected = new Set();
   stickerPanelOpen = false;
   clearChatBg();
+  closeMergeDetail();
   hideSheet();
   hideMsgMenu();
   appView.classList.remove('open');
@@ -9026,6 +9056,7 @@ function showIncomingBanner(cid, title, text, action) {
     }
     openApp('通信');
     comState = { view: 'chat', contactId: cid };
+    wechatUpdateNav(false);
     renderCom();
   };
   clearTimeout(incomingBannerTimer);
@@ -9432,6 +9463,7 @@ function assetToday() {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 function renderAssets() {
+  clearChatBg();
   appTitle.textContent = '钱包';
   appAction.style.visibility = 'hidden';
   appAction.onclick = null;
@@ -9637,6 +9669,7 @@ function showWeMsgPicker() {
   });
 }
 function renderWeMe() {
+  clearChatBg();
   appTitle.textContent = '我的';
   appTitle.classList.remove('chat-title');
   appAction.style.visibility = 'hidden';
@@ -9668,7 +9701,7 @@ function renderWeMe() {
 }
 function renderCom() {
   appBody.className = 'app-body';
-  if (comState.view === 'search') { wechatUpdateNav(false); renderChatSearch(); return; }
+  if (comState.view === 'search') { wechatUpdateNav(false); clearChatBg(); renderChatSearch(); return; }
   if (comState.view === 'chat') { wechatUpdateNav(false); renderChat(); return; }
   wechatUpdateNav(true);
   if (wecomTab === 'moments') { renderMoments(); return; }
@@ -10052,6 +10085,7 @@ function msgPlainText(m) {
   if (m.type === 'rps') return '[猜拳] ' + (RPS_LABEL[m.mine] || '?') + ' / ' + (RPS_LABEL[m.theirs] || '…');
   if (m.type === 'waimai') { const o = mtOrderById(m.orderId); return '[美团外卖] ' + (o ? o.storeName + ' ¥' + mtMoney(o.total) : '订单'); }
   if (m.type === 'momentNotice') return '[朋友圈] ' + (m.text || '');
+  if (m.type === 'merge') return '[聊天记录] ' + ((m.merge && m.merge.title) || '');
   return '[消息]';
 }
 function getPinStore() {
@@ -10827,6 +10861,15 @@ function msgHTML(m) {
     inner = `<div class="msg-bili-invite" data-jjinvite="${escHTML(m.bookId || '')}">
       <span class="mbi-cover" style="display:flex;align-items:center;justify-content:center;font-size:18px">📖</span>
       <span class="mbi-info"><small>${m.from === 'me' ? '邀请 Ta 一起读' : '想和你一起读'}</small><b>${escHTML(m.title || '一本书')}</b><span>${escHTML(m.author || '晋江文学城')} · 点击打开</span></span>
+    </div>`;
+  } else if (m.type === 'merge' && m.merge) {
+    const mm = m.merge;
+    const prev = (mm.messages || []).slice(0, 3).map(e =>
+      `<div>${escHTML(e.name || '')}：${escHTML(String(e.text || '').slice(0, 60))}</div>`).join('');
+    inner = `<div class="msg-merge" data-merge-open="${escHTML(m.id || '')}">
+      <div class="msg-merge-title">${escHTML(mm.title || '聊天记录')}</div>
+      <div class="msg-merge-preview">${prev}</div>
+      <div class="msg-merge-foot">聊天记录</div>
     </div>`;
   } else if (m.type === 'xhsNote' && m.note) {
     const xn = m.note;
@@ -13739,6 +13782,103 @@ function showVoiceTranscript(m) {
 
 let chatComposing = false, chatPendingRender = false, chatComposingGuard = null;
 const chatDraftMap = {};
+/* ===== 合并转发：像微信「聊天记录」卡片，点开看详情 ===== */
+function closeMergeDetail() {
+  const old = document.getElementById('mergeDetailPage');
+  if (old) old.remove();
+}
+function mergeDateText(ts) {
+  const d = new Date(ts || Date.now());
+  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+function mergePlainText(m) {
+  if (!m) return '';
+  if (m.type === 'text') {
+    return String(m.text || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  }
+  return msgPlainText(m);
+}
+function buildMergePayload(cid, msgs) {
+  const ent = getContacts().find(x => x.id === cid) || getGroups().find(x => x.id === cid) || {};
+  const st = getSettings();
+  const myName = st.myName || '我';
+  const title = ent.isGroup
+    ? ((ent.name || '群聊') + '的聊天记录')
+    : (myName + '与' + (ent.name || 'Ta') + '的聊天记录');
+  const entries = msgs.slice().sort((a, b) => (a.time || 0) - (b.time || 0)).map(m => {
+    let name, emoji;
+    if (m.from === 'me') {
+      name = myName;
+      emoji = st.myAvatar || '🐰';
+    } else {
+      const s = (m.senderId && ent.isGroup) ? getContacts().find(x => x.id === m.senderId) : null;
+      name = s ? s.name : (ent.name || '对方');
+      emoji = s ? s.emoji : (ent.emoji || '🌙');
+    }
+    const text = m.type === 'sticker' ? '[表情]' : m.type === 'image' ? '[图片]' : mergePlainText(m);
+    const e = { name, emoji, text: text || '[消息]', time: m.time || Date.now() };
+    if ((m.type === 'image' || m.type === 'sticker') && m.image) { e.type = m.type; e.image = m.image; }
+    return e;
+  });
+  return { title, dateText: mergeDateText(Date.now()), createdAt: Date.now(), messages: entries };
+}
+function openMergeDetail(merge) {
+  if (!merge) return;
+  closeMergeDetail();
+  const phone = document.querySelector('.phone') || document.body;
+  const page = document.createElement('div');
+  page.id = 'mergeDetailPage';
+  page.className = 'merge-page';
+  const rows = (merge.messages || []).map(e => {
+    const av = avatarHTML(e.emoji || '🌙');
+    const body = e.image
+      ? `<img class="merge-img" src="${escHTML(imgSrc(e.image))}" alt="">`
+      : `<div class="merge-text">${escHTML(e.text || '')}</div>`;
+    const time = e.time ? fmtTime(e.time) : '';
+    return `<div class="merge-row">
+      <div class="merge-av">${av}</div>
+      <div class="merge-main">
+        <div class="merge-meta"><span class="merge-name">${escHTML(e.name || '对方')}</span><span class="merge-time">${time}</span></div>
+        ${body}
+      </div>
+    </div>`;
+  }).join('');
+  page.innerHTML = `<div class="merge-head">
+      <button class="merge-back" id="mergeBack" title="返回">‹</button>
+      <div class="merge-head-main">
+        <div class="merge-head-title">${escHTML(merge.title || '聊天记录')}</div>
+        <div class="merge-head-date">${escHTML(merge.dateText || mergeDateText(merge.createdAt))}</div>
+      </div>
+      <span class="merge-head-space"></span>
+    </div>
+    <div class="merge-body">${rows || '<div class="mn-empty">没有可显示的消息</div>'}</div>`;
+  phone.appendChild(page);
+  page.querySelector('#mergeBack').onclick = closeMergeDetail;
+}
+function showMergeTargetPicker(merge) {
+  if (!merge) return;
+  const contacts = getContacts().filter(c => c && c.id);
+  const groups = getGroups().filter(g => g && g.id);
+  const list = contacts.map(c => `<button class="bv-pick" data-merge-target="${escHTML(c.id)}">
+      <span class="bv-pick-av">${avatarHTML(c.emoji || '🌙')}</span><b>${escHTML(c.name || 'Ta')}</b></button>`)
+    .concat(groups.map(g => `<button class="bv-pick" data-merge-target="${escHTML(g.id)}">
+      <span class="bv-pick-av">${avatarHTML(g.emoji || '👥')}</span><b>${escHTML(g.name || '群聊')}</b></button>`)).join('');
+  if (!list) { showToast('还没有可转发的聊天'); return; }
+  showModal(`<div class="modal-title">合并转发到</div>
+    <div class="bv-pick-list" style="max-height:300px;overflow-y:auto">${list}</div>
+    <button class="btn-ghost" id="mergePickCancel">取消</button>`);
+  document.getElementById('mergePickCancel').onclick = hideModal;
+  document.querySelectorAll('[data-merge-target]').forEach(b => b.onclick = () => {
+    const tid = b.dataset.mergeTarget;
+    hideModal();
+    const target = getContacts().find(x => x.id === tid) || getGroups().find(x => x.id === tid);
+    if (!target) return;
+    addMsg(tid, { from: 'me', type: 'merge', merge, time: Date.now() });
+    if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === tid) renderChat();
+    else if (currentApp === '通信' && comState.view === 'list') renderComList();
+    showToast('已合并转发给 ' + (target.name || 'Ta'));
+  });
+}
 function renderChat() {
   /* 输入法拼写中不要重建输入框，否则拼音会被吞掉；等拼完再刷新 */
   if (chatComposing) {
@@ -13801,6 +13941,8 @@ function renderChat() {
   appAction.onclick = () => showChatSettings('chat');
   showSecondAction(`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.4"/><path d="m20 20-4.2-4.2"/></svg>`, () => openChatSearch(c.id));
   appBody.className = 'app-body chat';
+  /* 回到聊天框时底部「微信/朋友圈/钱包/我的」栏一律隐藏 */
+  wechatUpdateNav(false);
 
   const st = getSettings();
   applyChatSettings(st);
@@ -13833,6 +13975,7 @@ function renderChat() {
   const multiBar = multiMode ? `<div class="multi-bar">
       <button id="multiCancel">取消</button>
       <span>已选 ${multiSelected.size} 条</span>
+      <button id="multiForward">合并转发</button>
       <button id="multiFav">收藏</button>
       <button id="multiDel">删除</button>
     </div>` : '';
@@ -13956,6 +14099,15 @@ function renderChat() {
   msgsEl.querySelectorAll('[data-msong]').forEach(el => {
     el.onclick = e => { e.stopPropagation(); const sid = el.dataset.msong; if (sid) openMusicFromChat(sid); };
   });
+  msgsEl.querySelectorAll('[data-merge-open]').forEach(el => {
+    el.onclick = e => {
+      e.stopPropagation();
+      const mid = el.dataset.mergeOpen;
+      const mm = (getChats()[c.id] || []).find(x => x.id === mid);
+      if (!mm || !mm.merge || mm.recalled) return;
+      openMergeDetail(mm.merge);
+    };
+  });
   msgsEl.querySelectorAll('[data-momentopen]').forEach(el => {
     el.onclick = e => {
       e.stopPropagation();
@@ -14003,6 +14155,15 @@ function renderChat() {
 
   if (multiMode) {
     document.getElementById('multiCancel').onclick = () => { multiMode = false; multiSelected = new Set(); renderChat(); };
+    const multiForwardBtn = document.getElementById('multiForward');
+    if (multiForwardBtn) multiForwardBtn.onclick = () => {
+      const msgs = (getChats()[c.id] || []).filter(m => multiSelected.has(m.id) && !m.recalled);
+      if (!msgs.length) { showToast('先选择要转发的消息'); return; }
+      const merge = buildMergePayload(c.id, msgs);
+      multiMode = false; multiSelected = new Set();
+      renderChat();
+      showMergeTargetPicker(merge);
+    };
     document.getElementById('multiFav').onclick = () => {
       const msgs = (getChats()[c.id] || []).filter(m => multiSelected.has(m.id));
       const n = msgs.length;
@@ -14919,19 +15080,30 @@ function buildReplies(contactId, count, mode) {
   const chatMode = mode || getChatMode(contactId);
   if (chatMode === 'tarot' || chatMode === 'lenormand') return buildModeReplies(chatMode, count);
   const zika = getReplyZikaPool(contactId);
-  const biaoqing = getAllBqForContact(contactId);
-  const pool = [
-    ...zika.map(z => ({ type: 'text', text: (z.emoji ? z.emoji + ' ' : '') + z.text })),
-    ...biaoqing.filter(b => b.image).map(b => ({ type: 'sticker', image: b.image })),
-  ];
-  if (!pool.length) return [];
-  const pick = () => pool[Math.floor(Math.random() * pool.length)];
+  const stickers = getAllBqForContact(contactId).filter(b => b && b.image);
+  const textPool = zika.map(z => ({ type: 'text', text: (z.emoji ? z.emoji + ' ' : '') + z.text }));
+  if (!textPool.length && !stickers.length) return [];
+  const stSet = getSettings();
+  const stickerRate = Math.max(0, Math.min(100, Number(stSet.stickerRate ?? 25)));
   const n = Math.max(1, Math.min(10, count || 1));
   const out = [];
   for (let i = 0; i < n; i++) {
+    /* 每条回复单独按「表情包概率」判定；没触发时再按字卡生成文字 */
+    const useSticker = stickers.length > 0 && Math.random() * 100 < stickerRate;
+    if (useSticker) {
+      const b = stickers[Math.floor(Math.random() * stickers.length)];
+      out.push({ from: 'them', type: 'sticker', image: b.image, time: Date.now() });
+      continue;
+    }
     const multi = multiCardText(zika);
-    if (multi) out.push({ from: 'them', type: 'text', text: multi, time: Date.now() });
-    else out.push({ from: 'them', time: Date.now(), ...pick() });
+    if (multi) { out.push({ from: 'them', type: 'text', text: multi, time: Date.now() }); continue; }
+    if (textPool.length) {
+      const t = textPool[Math.floor(Math.random() * textPool.length)];
+      out.push({ from: 'them', time: Date.now(), ...t });
+    } else if (stickers.length) {
+      const b = stickers[Math.floor(Math.random() * stickers.length)];
+      out.push({ from: 'them', type: 'sticker', image: b.image, time: Date.now() });
+    }
   }
   if (out.length && Math.random() < 0.15) {
     const textIdx = out.map((m, i) => m.type === 'text' ? i : -1).filter(i => i >= 0);
@@ -14990,7 +15162,14 @@ function themSendMoneyEvent(cid) {
   return true;
 }
 const serverReplyKeys = {};
+const serverStickerTimers = {};
+function clearServerStickerTimers(cid) {
+  const arr = serverStickerTimers[cid];
+  if (arr && arr.length) arr.forEach(t => clearTimeout(t));
+  delete serverStickerTimers[cid];
+}
 async function cancelServerReply(cid) {
+  clearServerStickerTimers(cid);
   const key = serverReplyKeys[cid];
   if (!key) return;
   delete serverReplyKeys[cid];
@@ -15010,20 +15189,29 @@ async function scheduleServerReply(c, msgs, sec) {
   if (!ps.id || !base) return null;
   const st = getSettings();
   const waitSec = Math.max(1, randomReplyDelay(st));
-  let at = Date.now() + sec * 1000 + waitSec * 1000;
-  const firstDue = at;
+  const startAt = Date.now() + sec * 1000 + waitSec * 1000;
+  let at = startAt;
+  const firstDue = startAt;
   const items = [];
+  const localStickers = [];
   for (const m of msgs) {
-    /* 服务器推送只承载文字，表情/图片留在本地处理，避免把大图写进服务器 */
+    const gapMs = randomCardGap(st);
+    if (m.type === 'sticker' && m.image) {
+      /* 图片只存在本地 IndexedDB，推送只传文字；表情包在本地按时间出现 */
+      localStickers.push({ image: m.image, at: at });
+      at += gapMs;
+      continue;
+    }
+    /* 服务器推送只承载文字，其他类型留在本地处理，避免把大图写进服务器 */
     if (m.type && m.type !== 'text') continue;
     if (!m.text) continue;
     const it = { type: 'text', text: m.text, time: at };
     if (m.favorText) it.favorText = m.favorText;
     if (m.quote) it.quote = m.quote;
     items.push(it);
-    at += randomCardGap(st);
+    at += gapMs;
   }
-  if (!items.length) {
+  if (!items.length && !localStickers.length) {
     const pool = getReplyZikaPool(c.id);
     const z = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
     items.push({
@@ -15031,6 +15219,10 @@ async function scheduleServerReply(c, msgs, sec) {
       text: z && z.text ? ((z.emoji ? z.emoji + ' ' : '') + z.text) : '我在呢',
       time: at,
     });
+  }
+  /* 只有表情包、没有文字时不需要服务器定时推送 */
+  if (!items.length && localStickers.length) {
+    return { key: '', due: firstDue, localStickers, noServer: true };
   }
   if (items.length && Math.random() * 100 < (st.quoteRate ?? 20)) {
     const last = lastMyTextMsg(c.id);
@@ -15044,14 +15236,36 @@ async function scheduleServerReply(c, msgs, sec) {
     });
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
-    return { key, due: firstDue };
+    return { key, due: firstDue, localStickers };
   } catch (_) {
     return null;
   }
 }
+function scheduleLocalStickerReplies(cid, list) {
+  clearServerStickerTimers(cid);
+  if (!list || !list.length) return;
+  const arr = [];
+  list.forEach(item => {
+    const wait = Math.max(0, Number(item.at || 0) - Date.now());
+    const tid = setTimeout(() => {
+      const cur = serverStickerTimers[cid];
+      if (cur) { const i = cur.indexOf(tid); if (i >= 0) cur.splice(i, 1); }
+      if (!getContacts().some(x => x.id === cid)) return;
+      const msg = { from: 'them', type: 'sticker', image: item.image, time: Date.now() };
+      addMsg(cid, msg);
+      try { markRead(cid); } catch (_) {}
+      if (typingId === cid) { typingId = null; typingName = null; }
+      if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
+      else if (currentApp === '通信' && comState.view === 'list') renderComList();
+    }, wait);
+    arr.push(tid);
+  });
+  serverStickerTimers[cid] = arr;
+}
 async function scheduleRoundReply(c) {
   if (!c) return;
   if (roundReplyTimer) { clearTimeout(roundReplyTimer); roundReplyTimer = null; }
+  clearServerStickerTimers(c.id);
   if (typingId === c.id) { typingId = null; typingName = null; }
   const st = getSettings();
   const sec = Math.max(1, Math.min(30, Number(st.roundGapSec) || 3));
@@ -15062,27 +15276,39 @@ async function scheduleRoundReply(c) {
     if (msgs.length) {
       const planned = await scheduleServerReply(c, msgs, sec);
       if (planned) {
-        serverReplyKeys[c.id] = planned.key;
-        /* 发出消息后马上显示“正在输入”，不用等到回复快到时才出现 */
-        armTypingIndicator(c.id);
         const firstDue = planned.due || Date.now();
         const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id;
-        /* 快到回复时间时显示“正在输入” */
-        setTimeout(() => {
-          if (serverReplyKeys[c.id] !== planned.key) return;
-          if (!inChat() || typingId) return;
-          typingId = c.id;
-          typingName = null;
-          paintChatTypingTitle();
-        }, Math.max(0, firstDue - Date.now() - 2200));
-        /* 如果推送迟迟没到，收掉输入动画，避免一直显示 */
-        setTimeout(() => {
-          if (serverReplyKeys[c.id] !== planned.key) return;
-          if (typingId !== c.id) return;
-          typingId = null;
-          typingName = null;
-          if (inChat()) renderChat();
-        }, Math.max(0, firstDue - Date.now()) + 10000);
+        /* 发出消息后马上显示“正在输入”，不用等到回复快到时才出现 */
+        armTypingIndicator(c.id);
+        if (planned.key) {
+          serverReplyKeys[c.id] = planned.key;
+          /* 快到回复时间时显示“正在输入” */
+          setTimeout(() => {
+            if (serverReplyKeys[c.id] !== planned.key) return;
+            if (!inChat() || typingId) return;
+            typingId = c.id;
+            typingName = null;
+            paintChatTypingTitle();
+          }, Math.max(0, firstDue - Date.now() - 2200));
+          /* 如果推送迟迟没到，收掉输入动画，避免一直显示 */
+          setTimeout(() => {
+            if (serverReplyKeys[c.id] !== planned.key) return;
+            if (typingId !== c.id) return;
+            typingId = null;
+            typingName = null;
+            if (inChat()) renderChat();
+          }, Math.max(0, firstDue - Date.now()) + 10000);
+        } else {
+          /* 只有表情包的一轮：本地发完后收掉输入动画 */
+          const lastAt = (planned.localStickers || []).reduce((t, s) => Math.max(t, Number(s.at) || 0), firstDue);
+          setTimeout(() => {
+            if (typingId !== c.id) return;
+            typingId = null;
+            typingName = null;
+            if (inChat()) renderChat();
+          }, Math.max(0, lastAt - Date.now()) + 2500);
+        }
+        scheduleLocalStickerReplies(c.id, planned.localStickers || []);
         return;
       }
     }
@@ -15960,6 +16186,12 @@ function showChatSettings(tab) {
         </div>
       </div>
 
+      <div class="set-group">
+        <div class="set-group-head"><span>发送表情包概率</span><b id="setStickerRateVal">${st.stickerRate ?? 25}%</b></div>
+        <input type="range" min="0" max="100" id="setStickerRate" value="${st.stickerRate ?? 25}" data-suffix="%">
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 每条回复有这么多概率改发一张表情包（公共 + 梦角专属表情）；调到 0 就不发表情包</div>
+
       <div class="rp-note" style="text-align:left;margin:2px 0 10px">主动消息间隔 / 每次条数 / 静默时间在「设置 → 后台保活与消息通知」里设置。正常聊天和回复不受频率限制。</div>
 
       <div class="set-row">
@@ -16736,6 +16968,13 @@ function showChatSettings(tab) {
   if (albumSend) albumSend.addEventListener('input', () => {
     s.albumSendRate = +albumSend.value; saveSettings(s);
     document.getElementById('setAlbumSendVal').textContent = Math.round(albumSend.value / 2) + '%~' + albumSend.value + '%';
+  });
+  const stickerRateEl = document.getElementById('setStickerRate');
+  if (stickerRateEl) stickerRateEl.addEventListener('input', () => {
+    s.stickerRate = Math.max(0, Math.min(100, Math.round(Number(stickerRateEl.value) || 0)));
+    saveSettings(s);
+    const v = document.getElementById('setStickerRateVal');
+    if (v) v.textContent = s.stickerRate + '%';
   });
   const albumFav = document.getElementById('setAlbumFav');
   if (albumFav) albumFav.addEventListener('input', () => {
@@ -23605,7 +23844,10 @@ function addMomentNotice(kind, c, post, text) {
     ...(meta.notices || []),
   ].slice(0, 100);
   saveMomentMeta(meta);
-  if (currentApp === '通信') wechatUpdateNav(true);
+  /* 聊天页 / 子页面不显示底部栏，只在微信主分类页刷新它 */
+  if (currentApp === '通信' && comState.view !== 'chat' && comState.view !== 'search') {
+    if (!wecomTab || wecomTab !== 'moments' || wecomMomentsView === 'feed') wechatUpdateNav(true);
+  }
 }
 function momentById(id) { return getMoments().find(p => p.id === id); }
 function momentId() { return 'mo' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -23927,6 +24169,7 @@ function enterMoments() {
   clearMomentNotices();
   wecomTab = 'moments';
   wecomMomentsView = 'feed';
+  comState = { view: 'list', contactId: null };
   wechatUpdateNav(true);
   renderMoments();
 }
@@ -24032,6 +24275,7 @@ function enterMineMoments(album) {
   maybeReactToLatestUserPost();
   wecomTab = 'moments';
   wecomMomentsView = album ? 'album' : 'mine';
+  comState = { view: 'list', contactId: null };
   if (album) mineAlbumYear = 0;
   wechatUpdateNav(false);
   renderMoments();
@@ -24197,6 +24441,8 @@ function showMinePost(id) { openMinePost(id); }
 
 let momentCamGuard = 0;
 function renderMoments() {
+  /* 聊天页的聊天背景是直接写在 appBody.style 上的，切到朋友圈前先清掉，避免被套进朋友圈 */
+  clearChatBg();
   if (wecomMomentsView === 'minepost') return renderMinePostPage();
   if (wecomMomentsView === 'notices') return renderMomentNoticesPage();
   if (wecomMomentsView === 'compose') return renderMomentComposePage();
@@ -24232,6 +24478,7 @@ function renderMoments() {
       ${posts.length ? posts.map(momentHTML).join('') : '<div class="empty moment-empty">还没有朋友圈<br>点右上角相机发一条吧</div>'}
     </div>`;
   applyMomentCover();
+  applyMomentPageBg();
   document.getElementById('momentSettingsBtn').onclick = showMomentSettings;
   document.getElementById('momentNoticeBtn').onclick = showMomentNotices;
   const pill = document.getElementById('momentNewPill');
@@ -24365,14 +24612,27 @@ function renderMomentNoticesPage() {
 function momentJumpToPost(id) {
   wecomTab = 'moments';
   wecomMomentsView = 'feed';
+  comState = { view: 'list', contactId: null };
   renderMoments();
+  /* 定位后确保 appBody 是正常可滚动的 */
+  appBody.style.overflowY = 'auto';
+  appBody.style.touchAction = '';
   setTimeout(() => {
     const el = [...appBody.querySelectorAll('.moment-post')].find(x => x.dataset.mid === id);
     if (!el) { showToast('没有找到这条朋友圈'); return; }
-    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { el.scrollIntoView(); }
+    /* 直接用 appBody 自己滚动，避免 scrollIntoView 在手机上卡住滑动 */
+    try {
+      const boxTop = appBody.getBoundingClientRect().top;
+      const elTop = el.getBoundingClientRect().top;
+      const target = Math.max(0, appBody.scrollTop + (elTop - boxTop) - Math.max(12, (appBody.clientHeight - el.offsetHeight) / 2));
+      if (typeof appBody.scrollTo === 'function') appBody.scrollTo({ top: target, behavior: 'smooth' });
+      else appBody.scrollTop = target;
+    } catch (_) {
+      try { appBody.scrollTop = Math.max(0, el.offsetTop - 60); } catch (__) {}
+    }
     el.classList.add('moment-jump-flash');
     setTimeout(() => el.classList.remove('moment-jump-flash'), 1900);
-  }, 120);
+  }, 160);
 }
 function showMomentNotices() {
   wecomMomentsView = 'notices';
@@ -24792,6 +25052,36 @@ let momentCoverURL = null;
 function clearMomentCoverCache() {
   if (momentCoverURL) { try { URL.revokeObjectURL(momentCoverURL); } catch (_) {} momentCoverURL = null; }
 }
+let momentBgURL = null;
+function clearMomentPageBg() {
+  if (momentBgURL) { try { URL.revokeObjectURL(momentBgURL); } catch (_) {} momentBgURL = null; }
+  if (typeof appBody !== 'undefined' && appBody) {
+    appBody.style.backgroundImage = '';
+    appBody.style.backgroundSize = '';
+    appBody.style.backgroundPosition = '';
+    appBody.style.backgroundRepeat = '';
+  }
+}
+function applyMomentPageBg() {
+  const el = appBody;
+  if (!el) return;
+  const st = getSettings();
+  const op = Math.max(0, Math.min(100, Number(st.momentBgOpacity ?? 35))) / 100;
+  /* 没有背景图时先把旧图清掉，避免残留 */
+  if (momentBgURL) { try { URL.revokeObjectURL(momentBgURL); } catch (_) {} momentBgURL = null; }
+  el.style.backgroundImage = '';
+  getChatBg('moment_bg').then(blob => {
+    if (!blob) return;
+    if (!(currentApp === '通信' && wecomTab === 'moments' && wecomMomentsView === 'feed')) return;
+    const url = URL.createObjectURL(blob);
+    momentBgURL = url;
+    const a = Math.max(0, Math.min(1, op));
+    el.style.backgroundImage = `linear-gradient(rgba(244,246,250,${(1 - a).toFixed(3)}), rgba(244,246,250,${(1 - a).toFixed(3)})), url("${url}")`;
+    el.style.backgroundSize = 'cover';
+    el.style.backgroundPosition = 'center';
+    el.style.backgroundRepeat = 'no-repeat';
+  }).catch(() => {});
+}
 function applyMomentCover() {
   const el = document.getElementById('momentCover');
   if (!el) return;
@@ -24888,6 +25178,18 @@ function showMomentSettings() {
         <button class="set-mini ghost" id="msCoverReset">删除</button>
       </span>
     </div>
+    <div class="set-row">
+      <span class="set-label">朋友圈背景</span>
+      <span class="set-actions">
+        <button class="set-mini" id="msBgUpload">上传</button>
+        <button class="set-mini ghost" id="msBgReset">删除</button>
+      </span>
+    </div>
+    <div class="set-group">
+      <div class="set-group-head"><span>朋友圈背景透明度</span><b id="msBgOpacityVal">${st.momentBgOpacity ?? 35}%</b></div>
+      <input type="range" min="0" max="100" id="msBgOpacity" value="${st.momentBgOpacity ?? 35}" data-suffix="%">
+    </div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">朋友圈整页背景，可以上传图片并调整透明度；0% 不显示，100% 完全显示</div>
     <button class="btn-ghost" id="msClose" style="margin-top:6px">关闭</button>`);
 
   const bindRange = (id, key, labelId, fmt) => {
@@ -24899,6 +25201,11 @@ function showMomentSettings() {
     });
   };
   bindRange('msStickerRate', 'momentStickerRate', 'msStickerVal', v => v + '%');
+  bindRange('msBgOpacity', 'momentBgOpacity', 'msBgOpacityVal', v => v + '%');
+  const msBgOpacityEl = document.getElementById('msBgOpacity');
+  if (msBgOpacityEl) msBgOpacityEl.addEventListener('input', () => {
+    if (currentApp === '通信' && wecomTab === 'moments' && wecomMomentsView === 'feed') applyMomentPageBg();
+  });
   const msAuto = document.getElementById('msAuto');
   if (msAuto) msAuto.onclick = () => {
     msAuto.classList.toggle('on');
@@ -25014,6 +25321,20 @@ function showMomentSettings() {
         el.style.backgroundPosition = '';
       }
       showToast('已删除朋友圈封面');
+    });
+  };
+  document.getElementById('msBgUpload').onclick = () => {
+    uploadChatBg(file => {
+      setChatBg('moment_bg', file).then(() => {
+        applyMomentPageBg();
+        showToast('朋友圈背景已更新');
+      }).catch(() => showToast('保存失败，请换一张试试'));
+    });
+  };
+  document.getElementById('msBgReset').onclick = () => {
+    delChatBg('moment_bg').then(() => {
+      clearMomentPageBg();
+      showToast('已删除朋友圈背景');
     });
   };
   document.getElementById('msClose').onclick = hideModal;
@@ -42702,7 +43023,9 @@ function pinChatBodyScroll() {
   if (typeof currentApp === 'undefined' || currentApp !== '通信') return;
   if (typeof comState === 'undefined' || !comState || comState.view !== 'chat') return;
   const ab = document.getElementById('appBody');
-  if (ab && ab.scrollTop) ab.scrollTop = 0;
+  /* 只有真正的聊天页才允许锁 appBody 滚动；朋友圈 / 钱包 / 我的 不能用聊天状态锁住 */
+  if (!ab || !ab.classList.contains('chat')) return;
+  if (ab.scrollTop) ab.scrollTop = 0;
   try {
     if (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop) {
       window.scrollTo(0, 0);
