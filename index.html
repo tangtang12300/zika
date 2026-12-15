@@ -3783,6 +3783,13 @@
   .fav-preview.fav-quote { color: #7a6286; }
   .fav-item-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 9px; color: #a4aebc; }
   .fav-del { border: none; background: transparent; color: #c99aa4; font-size: 9.5px; font-family: inherit; cursor: pointer; padding: 2px 0 2px 8px; }
+  .fav-edit { border: none; background: transparent; color: #7a92b8; font-size: 9.5px; font-family: inherit; cursor: pointer; padding: 2px 8px 2px 0; }
+  .fav-folder-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 10px; font-size: 12px; color: #4a5466; }
+  .fav-folder-head button { border: none; background: rgba(255,255,255,.85); color: #5c6f8a; border-radius: 9px; padding: 5px 10px; font-size: 11px; font-family: inherit; cursor: pointer; }
+  .fav-folder-head b { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fav-folder-head span { color: #a4aebc; font-size: 9.5px; flex-shrink: 0; }
+  .fav-folder-av { width: 22px; height: 22px; border-radius: 7px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#e4edf8,#e9e2f5); font-size: 13px; flex-shrink: 0; }
+  .fav-folder-av img { width: 100%; height: 100%; object-fit: cover; }
   .fav-empty { text-align: center; padding: 50px 10px; color: #a4aebc; font-size: 11px; }
   .fav-empty-ic { font-size: 34px; margin-bottom: 8px; }
   .fav-foot { text-align: center; font-size: 9px; color: #b4bcc8; padding: 16px 0 6px; }
@@ -4665,6 +4672,33 @@
   .merge-time { font-size: 10px; color: #b0b0b0; flex-shrink: 0; }
   .merge-text { font-size: 14px; color: #222; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
   .merge-img { max-width: 150px; max-height: 170px; border-radius: 6px; display: block; margin-top: 4px; }
+  /* 伪造消息标记（查他手机发出） */
+  .msg-forged-tag { display: inline-block; font-size: 9px; line-height: 1.4; padding: 1px 6px; border-radius: 6px; background: #fde7ea; color: #c25462; margin-bottom: 3px; font-weight: 600; }
+  .app-view.night .msg-forged-tag { background: rgba(220,80,100,.22); color: #f3a4b0; }
+  /* 查他手机 */
+  .phone-check-page { position: absolute; inset: 0; z-index: 59; background: #ededed; display: flex; flex-direction: column; animation: mergeSlideIn .22s ease; }
+  .phone-check-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) 12px 10px; background: #f7f7f7; border-bottom: 1px solid #e3e3e3; }
+  .phone-check-exit { border: none; background: #fff; color: #576b95; border-radius: 9px; padding: 6px 11px; font-size: 12px; font-family: inherit; cursor: pointer; font-weight: 600; flex-shrink: 0; }
+  .phone-check-title { flex: 1; min-width: 0; text-align: center; font-size: 14px; font-weight: 700; color: #222; line-height: 1.35; }
+  .phone-check-sub { font-size: 9.5px; color: #999; font-weight: 400; margin-top: 2px; }
+  .phone-check-tools { width: 44px; flex-shrink: 0; }
+  .phone-check-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 18px; display: flex; flex-direction: column; gap: 10px; background: #ededed; -webkit-overflow-scrolling: touch; }
+  .pc-row { display: flex; gap: 8px; align-items: flex-start; }
+  .pc-row.right { flex-direction: row-reverse; }
+  .pc-av { width: 34px; height: 34px; border-radius: 7px; overflow: hidden; background: linear-gradient(135deg,#dbe7f5,#e7e2f5); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+  .pc-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pc-main { max-width: 74%; display: flex; flex-direction: column; align-items: flex-start; }
+  .pc-row.right .pc-main { align-items: flex-end; }
+  .pc-name { font-size: 10px; color: #8b95a5; margin-bottom: 3px; }
+  .pc-bubble { padding: 8px 11px; border-radius: 12px; background: #fff; color: #222; font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .pc-row.right .pc-bubble { background: #95ec69; color: #10210a; }
+  .pc-bubble img { max-width: 150px; max-height: 160px; border-radius: 7px; display: block; }
+  .pc-forged { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 5px; background: rgba(220,80,100,.16); color: #c25462; font-size: 9px; font-weight: 700; vertical-align: middle; }
+  .pc-forged-note { font-size: 9.5px; color: #b06a75; margin-top: 3px; }
+  .pc-hint { flex-shrink: 0; font-size: 9.5px; color: #9aa4b2; text-align: center; padding: 5px 12px; background: #ededed; }
+  .pc-input { flex-shrink: 0; display: flex; gap: 8px; align-items: flex-end; padding: 8px 10px calc(9px + env(safe-area-inset-bottom, 0px)); background: #f7f7f7; border-top: 1px solid #e3e3e3; }
+  .pc-input textarea { flex: 1; min-width: 0; height: 38px; max-height: 86px; border: 1px solid #dfe5ee; border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.5; resize: none; outline: none; font-family: inherit; color: #222; background: #fff; }
+  .pc-input button { height: 38px; padding: 0 14px; border: none; border-radius: 10px; background: #576b95; color: #fff; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; flex-shrink: 0; }
   .mmn-ic { width: 28px; height: 28px; border-radius: 8px; background: #f2f4f8; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
   .mmn-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .mmn-txt b { font-size: 11.5px; color: #3f4a5c; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -7667,6 +7701,8 @@ const DEFAULT_SETTINGS = {
   readNoReplyRate: 50,     // 已读不回频率 0~100
   recallRate: 0,           // 撤回概率 0~100
   quoteRate: 20,           // 引用回复概率 0~100
+  autoPinRate: 10,         // 梦角每轮随机置顶一句话概率 0~100
+  autoUnpinRate: 5,        // 梦角每轮随机移除一条置顶概率 0~100
   redpackRate: 50,         // 梦角回复后发红包概率 0~100
   transferRate: 50,        // 梦角回复后转账概率 0~100
   rpClaimMin: 2,           // 群红包成员最短领取时间（秒）
@@ -8551,6 +8587,7 @@ function openApp(name) {
   if (screenEl && screenEl.scrollLeft) screenEl.scrollLeft = 0;
   clearChatBg();
   closeMergeDetail();
+  closePhoneCheck();
   hideSheet();
   hideMsgMenu();
   replyQuote = null; multiMode = false; multiSelected = new Set();
@@ -8592,6 +8629,7 @@ function closeApp() {
   stickerPanelOpen = false;
   clearChatBg();
   closeMergeDetail();
+  closePhoneCheck();
   hideSheet();
   hideMsgMenu();
   appView.classList.remove('open');
@@ -9420,6 +9458,7 @@ function checkBgProactive() {
     m.proactive = true;
     addMsg(c.id, m);
     try { maybeThemBlock(c.id); } catch (_) {}
+    try { maybeAutoPinRound(c.id); } catch (_) {}
   }
   s.nextAt = now + step * (0.8 + Math.random() * 0.4);
   saveBgState(s);
@@ -9956,6 +9995,7 @@ function convTime(ts) {
 }
 function renderComList() {
   /* 回到会话列表就结束上一次的翻历史状态，下次点进来从最新消息开始 */
+  closePhoneCheck();
   chatScrollCid = null;
   chatReading = false;
   chatReadingTop = 0;
@@ -10347,6 +10387,45 @@ function getPinned(cid) { const l = getPinnedList(cid); return l.length ? l[0].i
 function setPinned(cid, mid) {
   if (!mid) savePinnedList(cid, []);
   else savePinnedList(cid, [{ id: mid, at: Date.now() }]);
+}
+/* 梦角随机置顶 / 移除置顶：每轮回复后按聊天设置里的概率判定；你的话和 Ta 的话都可以被置顶 */
+function maybeAutoPinRound(cid) {
+  const ent = getContacts().find(x => x.id === cid) || getGroups().find(x => x.id === cid);
+  if (!ent) return;
+  const st = getSettings();
+  const pinRate = Math.max(0, Math.min(100, Number(st.autoPinRate ?? 10)));
+  const unpinRate = Math.max(0, Math.min(100, Number(st.autoUnpinRate ?? 5)));
+  const who = ent.name || 'Ta';
+  let changed = false;
+  /* 先判定 Ta 移除一条置顶 */
+  if (unpinRate > 0 && Math.random() * 100 < unpinRate) {
+    const msgs = getChats()[cid] || [];
+    const valid = getPinnedList(cid).filter(p => msgs.some(m => m.id === p.id && !m.recalled));
+    if (valid.length) {
+      const pick = valid[Math.floor(Math.random() * valid.length)];
+      unpinMessage(cid, pick.id);
+      addMsg(cid, { type: 'system', from: 'system', text: who + ' 取消了一条置顶', time: Date.now() });
+      changed = true;
+    }
+  }
+  /* 再判定 Ta 随机置顶一句话（你或 Ta 的话都可以） */
+  if (pinRate > 0 && Math.random() * 100 < pinRate) {
+    const msgs = getChats()[cid] || [];
+    const pinnedIds = new Set(getPinnedList(cid).map(p => p.id));
+    const cands = msgs.filter(m => m && m.id && !m.recalled && !pinnedIds.has(m.id) &&
+      m.type !== 'system' && m.type !== 'poke' && m.type !== 'call' && m.type !== 'momentNotice' &&
+      m.type !== 'question' && m.type !== 'chakan' && m.type !== 'roast').slice(-40);
+    if (cands.length) {
+      const pick = cands[Math.floor(Math.random() * cands.length)];
+      pinMessage(cid, pick.id);
+      addMsg(cid, { type: 'system', from: 'system', text: who + ' 置顶了一条消息', time: Date.now() });
+      changed = true;
+    }
+  }
+  if (changed) {
+    if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
+    else if (isWechatChatListActive()) renderComList();
+  }
 }
 function getFavorites() {
   const v = storeGet(LS.favorites, []);
@@ -11296,7 +11375,8 @@ function msgHTML(m) {
   const timeInBox = timeMode === 'belowBubble' ? t : '';
   const timeBehind = timeMode === 'behindBubble'
     ? `<div class="msg-time time-behind">${fmtTime(m.time)}${readTag}</div>` : '';
-  return `<div class="msg ${m.from}${selected}" data-mid="${m.id || ''}">${themSide}${blockedMark}<div class="msg-box">${senderHTML}${myNameHTML}${quoteHTML}${inner}${favorHTML}${moodHTML}${reactHTML}${timeInBox}</div>${timeBehind}${meSide}</div>`;
+  const forgedHTML = m.forged ? '<div class="msg-forged-tag">伪造 · 查手机发出</div>' : '';
+  return `<div class="msg ${m.from}${selected}" data-mid="${m.id || ''}">${themSide}${blockedMark}<div class="msg-box">${senderHTML}${myNameHTML}${forgedHTML}${quoteHTML}${inner}${favorHTML}${moodHTML}${reactHTML}${timeInBox}</div>${timeBehind}${meSide}</div>`;
 }
 
 function fmtTime(ts) {
@@ -14156,6 +14236,92 @@ function showMergeTargetPicker(merge) {
     showToast('已合并转发给 ' + (target.name || 'Ta'));
   });
 }
+/* ===== 查他手机：反转视角查看聊天记录，可用他的名义伪造消息（带伪造标记） ===== */
+let phoneCheckCid = null;
+function closePhoneCheck() {
+  phoneCheckCid = null;
+  const el = document.getElementById('phoneCheckPage');
+  if (el) el.remove();
+}
+function phoneCheckBubbleContent(m) {
+  if (!m) return '';
+  if (m.type === 'sticker') return m.image ? `<img src="${escHTML(imgSrc(m.image))}" alt="">` : `<span>${escHTML(m.emoji || '[表情]')}</span>`;
+  if (m.type === 'image') return `<img src="${escHTML(imgSrc(m.image))}" alt="">`;
+  if (m.type === 'voice') return '🎤 ' + Math.max(1, Math.round(Number(m.duration) || 1)) + '″ 语音' + (m.voiceText ? '：' + escHTML(m.voiceText) : '');
+  if (m.type === 'fav') return '收藏回复：' + escHTML(m.text || '');
+  if (m.type === 'text') return escHTML(m.text || '');
+  return escHTML(msgPlainText(m) || '');
+}
+function renderPhoneCheck() {
+  const cid = phoneCheckCid;
+  if (!cid) return;
+  const page = document.getElementById('phoneCheckPage');
+  if (!page) return;
+  const c = getContacts().find(x => x.id === cid);
+  if (!c) { closePhoneCheck(); return; }
+  const st = getSettings();
+  const myName = st.myName || '小梦';
+  const rows = (getChats()[cid] || []).filter(m => m && m.type !== 'system' && m.type !== 'poke' && m.type !== 'call' && m.type !== 'momentNotice' && !m.recalled).map(m => {
+    /* 他的手机：他发出的消息在右边，你发的消息在左边（视角反转） */
+    const onHisSide = m.from === 'them';
+    const name = onHisSide ? (c.name || 'Ta') : myName;
+    const emoji = onHisSide ? (c.emoji || '🌙') : (st.myAvatar || '🐰');
+    const forged = m.forged ? '<span class="pc-forged">伪造</span>' : '';
+    const note = m.forged ? '<div class="pc-forged-note">这条是用对方手机偷偷发出的伪造消息</div>' : '';
+    return `<div class="pc-row ${onHisSide ? 'right' : 'left'}">
+      <div class="pc-av">${avatarHTML(emoji)}</div>
+      <div class="pc-main">
+        <div class="pc-name">${escHTML(name)}</div>
+        <div class="pc-bubble">${phoneCheckBubbleContent(m)}${forged}</div>
+        ${note}
+      </div>
+    </div>`;
+  }).join('');
+  page.innerHTML = `<div class="phone-check-head">
+      <button class="phone-check-exit" id="phoneCheckExit">‹ 退出</button>
+      <div class="phone-check-title">${escHTML(c.name || 'Ta')} 的手机<div class="phone-check-sub">与 ${escHTML(myName)} 的聊天 · 视角已反转</div></div>
+      <span class="phone-check-tools"></span>
+    </div>
+    <div class="phone-check-msgs" id="phoneCheckMsgs">${rows || '<div class="fav-empty"><div class="fav-empty-ic">📱</div><div>还没有聊天记录</div></div>'}</div>
+    <div class="pc-hint">下面的输入框会以「${escHTML(c.name || 'Ta')}」的名义发消息，伪造消息会带「伪造」标记</div>
+    <div class="pc-input">
+      <textarea id="phoneCheckInput" rows="1" placeholder="用${escHTML(c.name || 'Ta')}的语气发一条消息…" maxlength="200"></textarea>
+      <button id="phoneCheckSend">发送</button>
+    </div>`;
+  const box = document.getElementById('phoneCheckMsgs');
+  if (box) box.scrollTop = box.scrollHeight;
+  document.getElementById('phoneCheckExit').onclick = () => {
+    closePhoneCheck();
+    if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
+  };
+  const inp = document.getElementById('phoneCheckInput');
+  const sendBtn = document.getElementById('phoneCheckSend');
+  const doSend = () => {
+    const text = String((inp && inp.value) || '').trim();
+    if (!text) { showToast('先写一句伪造消息'); return; }
+    addMsg(cid, { from: 'them', type: 'text', text: text, forged: true, silent: true, time: Date.now() });
+    if (inp) inp.value = '';
+    renderPhoneCheck();
+    if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
+  };
+  if (sendBtn) sendBtn.onclick = doSend;
+  if (inp) {
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } });
+    inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(86, Math.max(38, inp.scrollHeight)) + 'px'; });
+  }
+}
+function openPhoneCheck(cid) {
+  const c = getContacts().find(x => x.id === cid);
+  if (!c) { showToast('只能查私聊梦角的手机'); return; }
+  closePhoneCheck();
+  phoneCheckCid = cid;
+  const phone = document.querySelector('.phone') || document.body;
+  const page = document.createElement('div');
+  page.id = 'phoneCheckPage';
+  page.className = 'phone-check-page';
+  phone.appendChild(page);
+  renderPhoneCheck();
+}
 function renderChat() {
   /* 输入法拼写中不要重建输入框，否则拼音会被吞掉；等拼完再刷新 */
   if (chatComposing) {
@@ -14273,6 +14439,7 @@ function renderChat() {
         : `<button class="p-btn call" data-act="call"><span class="p-icon">${CHAT_PANEL_ICONS.call}</span>通话</button>
       <button class="p-btn video" data-act="video"><span class="p-icon">${CHAT_PANEL_ICONS.video}</span>视频</button>`}
       <button class="p-btn pic" data-act="image"><span class="p-icon">${CHAT_PANEL_ICONS.pic}</span>图片</button>
+      ${c.isGroup ? '' : `<button class="p-btn phonecheck" data-act="phoneCheck"><span class="p-icon" style="font-size:17px">📱</span>查他手机</button>`}
       <button class="p-btn vshare" data-act="videoShare"><span class="p-icon" style="font-size:19px">🎬</span>分享视频</button>
       <button class="p-btn pl" data-act="poll"><span class="p-icon">${CHAT_PANEL_ICONS.poll}</span>选择</button>
       <button class="p-btn dice" data-act="dice"><span class="p-icon" style="font-size:18px">🎲</span>骰子</button>
@@ -14769,6 +14936,7 @@ function renderChat() {
       else if (b.dataset.act === 'groupCall') startGroupCall(c);
       else if (b.dataset.act === 'video') startOutgoingCall(c, 'video');
       else if (b.dataset.act === 'image') sendImageMessages(c);
+      else if (b.dataset.act === 'phoneCheck') openPhoneCheck(c.id);
       else if (b.dataset.act === 'videoShare') showVideoShareModal();
       else if (b.dataset.act === 'poll') showPollModal();
       else if (b.dataset.act === 'dice') rollDice();
@@ -15642,6 +15810,7 @@ function schedulePushRoundLocalExtras(cid, lastTime) {
   const wait = Math.max(0, Number(lastTime || Date.now()) - Date.now());
   const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid;
   setTimeout(() => { try { maybeThemBlock(cid); } catch (_) {} }, wait + 300);
+  setTimeout(() => { try { maybeAutoPinRound(cid); } catch (_) {} }, wait + 700);
   const mallData = getMallData();
   const giftRate = +mallData.settings.giftRate || 0;
   if (giftRate && Math.random() * 100 < giftRate * 0.35) {
@@ -15845,6 +16014,7 @@ function autoReply(id, toCall) {
           setTimeout(() => showCoinRequest(id, false), 2200 + Math.random() * 1500);
         }
         try { maybeThemBlock(id); } catch (_) {}
+        setTimeout(() => { try { maybeAutoPinRound(id); } catch (_) {} }, 600);
       }
       maybeIncomingCall(id);
     }, delay + 60);
@@ -15989,6 +16159,7 @@ function autoReplyGroup(gid) {
       typingId = null; typingName = null;
       clearBgPending(gid);
       if (inChat()) renderChat();
+      setTimeout(() => { try { maybeAutoPinRound(gid); } catch (_) {} }, 600);
       setTimeout(() => { maybeGroupMoneyEvent(gid); }, 1200 + Math.random() * 1200);
       setTimeout(() => { maybeGroupMuteRequest(gid); }, 1800 + Math.random() * 900);
       if (Math.random() * 100 < (st.questionRate ?? 30)) {
@@ -16583,6 +16754,18 @@ function showChatSettings(tab) {
       </div>
       <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 回复时有概率引用你刚发的那句话</div>
 
+      <div class="set-group">
+        <div class="set-group-head"><span>随机置顶一句话概率</span><b id="setAutoPinRateVal">${st.autoPinRate ?? 10}%</b></div>
+        <input type="range" min="0" max="100" id="setAutoPinRate" value="${st.autoPinRate ?? 10}">
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">每轮回复后按这个概率判定：Ta 会随机从最近对话里置顶一句话，你的话或 Ta 的话都可以</div>
+
+      <div class="set-group">
+        <div class="set-group-head"><span>Ta 移除置顶概率</span><b id="setAutoUnpinRateVal">${st.autoUnpinRate ?? 5}%</b></div>
+        <input type="range" min="0" max="100" id="setAutoUnpinRate" value="${st.autoUnpinRate ?? 5}">
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">每轮回复后按这个概率判定：Ta 会随机取消一条当前置顶</div>
+
       <div class="set-row">
         <span class="set-label">心情设置</span>
         <button class="set-mini ghost" id="setMoodLib">编辑</button>
@@ -16991,6 +17174,18 @@ function showChatSettings(tab) {
   if (quoteRate) quoteRate.addEventListener('input', () => {
     s.quoteRate = +quoteRate.value;
     document.getElementById('setQuoteVal').textContent = quoteRate.value + '%';
+    saveSettings(s);
+  });
+  const autoPinRate = document.getElementById('setAutoPinRate');
+  if (autoPinRate) autoPinRate.addEventListener('input', () => {
+    s.autoPinRate = +autoPinRate.value;
+    const v = document.getElementById('setAutoPinRateVal'); if (v) v.textContent = autoPinRate.value + '%';
+    saveSettings(s);
+  });
+  const autoUnpinRate = document.getElementById('setAutoUnpinRate');
+  if (autoUnpinRate) autoUnpinRate.addEventListener('input', () => {
+    s.autoUnpinRate = +autoUnpinRate.value;
+    const v = document.getElementById('setAutoUnpinRateVal'); if (v) v.textContent = autoUnpinRate.value + '%';
     saveSettings(s);
   });
 
@@ -27845,8 +28040,8 @@ function showMallSettings(openCats) {
 /* =========================================================
    收藏夹
    ========================================================= */
-let favState = { tab: 'me' };
-function enterFavs() { favState = { tab: 'me' }; renderFavs(); }
+let favState = { tab: 'me', folder: null };
+function enterFavs() { favState = { tab: 'me', folder: null }; renderFavs(); }
 function favsBack() { closeApp(); }
 function favChatName(cid) {
   const c = getContacts().find(x => x.id === cid);
@@ -27896,12 +28091,44 @@ function renderFavs() {
       </div>`;
     }).join('')}</div>` : empty('还没有收藏，长按聊天消息可以收藏');
   } else {
-    body = theirs.length ? `<div class="fav-list">${theirs.map(it => `
-      <div class="fav-item them" data-charfav="${it.id}">
-        <div class="fav-item-top"><b>Ta 收藏了你说的话</b><span>${favTimeText(it.at)}</span></div>
-        <div class="fav-preview fav-quote">“${escHTML(it.text)}”</div>
-        <div class="fav-item-foot"><span>${escHTML(favChatName(it.cid))}${it.sentCount ? ' · 发回过 ' + it.sentCount + ' 次' : ''}</span><button class="fav-del" data-chardel="${it.id}">删除</button></div>
-      </div>`).join('')}</div>` : empty('Ta 还没有收藏你说的话');
+    /* Ta 收藏的话：按梦角分文件夹，一个梦角一个收藏夹 */
+    const contacts = getContacts();
+    const folders = [];
+    const seenCid = new Set();
+    contacts.forEach(c => {
+      seenCid.add(c.id);
+      folders.push({ cid: c.id, name: c.name || 'Ta', emoji: c.emoji || '🌙', items: theirs.filter(x => x.cid === c.id) });
+    });
+    theirs.forEach(x => {
+      if (!x.cid || seenCid.has(x.cid)) return;
+      seenCid.add(x.cid);
+      folders.push({ cid: x.cid, name: favChatName(x.cid), emoji: '🌙', items: theirs.filter(y => y.cid === x.cid) });
+    });
+    if (favState.folder) {
+      const f = folders.find(x => x.cid === favState.folder);
+      if (!f) favState.folder = null;
+    }
+    if (!favState.folder) {
+      body = folders.length ? `<div class="fav-list">${folders.map(f => `
+        <div class="fav-item" data-charfolder="${escHTML(f.cid)}">
+          <div class="fav-item-top"><b><span class="fav-folder-av">${avatarHTML(f.emoji)}</span>${escHTML(f.name)} 的收藏夹</b><span>${f.items.length} 条</span></div>
+          <div class="fav-preview fav-quote">${f.items.length ? '“' + escHTML(f.items[0].text || '') + '”' : '还没有收藏你说的话'}</div>
+          <div class="fav-item-foot"><span>Ta 收藏的话</span><span>进入 ›</span></div>
+        </div>`).join('')}</div>` : empty('先去「通信」添加一个梦角吧');
+    } else {
+      const f = folders.find(x => x.cid === favState.folder);
+      const list = f.items.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+      body = `<div class="fav-folder-head">
+          <button id="favFolderBack">‹ 返回</button>
+          <b><span class="fav-folder-av">${avatarHTML(f.emoji)}</span> ${escHTML(f.name)} 的收藏夹</b>
+          <span>${list.length} 条</span>
+        </div>` + (list.length ? `<div class="fav-list">${list.map(it => `
+          <div class="fav-item them" data-charfav="${it.id}">
+            <div class="fav-item-top"><b>Ta 收藏了你说的话</b><span>${favTimeText(it.at)}</span></div>
+            <div class="fav-preview fav-quote">“${escHTML(it.text)}”</div>
+            <div class="fav-item-foot"><span>${it.sentCount ? '发回过 ' + it.sentCount + ' 次' : '未发回'}</span><span><button class="fav-edit" data-charedit="${it.id}">编辑</button><button class="fav-del" data-chardel="${it.id}">删除</button></span></div>
+          </div>`).join('')}</div>` : empty('Ta 还没有收藏你说的话'));
+    }
   }
 
   appBody.innerHTML = `${tabs}${body}
@@ -27909,8 +28136,15 @@ function renderFavs() {
 
   appBody.querySelectorAll('[data-favtab]').forEach(b => b.onclick = () => {
     favState.tab = b.dataset.favtab;
+    if (favState.tab !== 'them') favState.folder = null;
     renderFavs();
   });
+  appBody.querySelectorAll('[data-charfolder]').forEach(el => el.onclick = () => {
+    favState.folder = el.dataset.charfolder;
+    renderFavs();
+  });
+  const folderBack = document.getElementById('favFolderBack');
+  if (folderBack) folderBack.onclick = () => { favState.folder = null; renderFavs(); };
   appBody.querySelectorAll('[data-favid]').forEach(el => el.onclick = () => {
     const it = getFavorites().find(x => x.id === el.dataset.favid);
     if (it) showFavDetail(it);
@@ -27933,6 +28167,30 @@ function renderFavs() {
     renderFavs();
     showToast('已删除');
   });
+  appBody.querySelectorAll('[data-charedit]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    const it = getCharFavs().find(x => x.id === b.dataset.charedit);
+    if (it) showCharFavEdit(it);
+  });
+}
+function showCharFavEdit(it) {
+  if (!it) return;
+  showModal(`<div class="modal-title">编辑 Ta 收藏的话</div>
+    <div class="rp-note" style="text-align:left;margin:-4px 0 8px">${escHTML(favChatName(it.cid))} 的收藏夹</div>
+    <textarea class="field moment-textarea" id="charFavEditText" maxlength="300" style="height:96px">${escHTML(it.text || '')}</textarea>
+    <button class="btn-primary" id="charFavEditSave">保存</button>
+    <button class="btn-ghost" id="charFavEditCancel">取消</button>`);
+  const area = document.getElementById('charFavEditText');
+  document.getElementById('charFavEditCancel').onclick = () => { hideModal(); renderFavs(); };
+  document.getElementById('charFavEditSave').onclick = () => {
+    const v = String((area && area.value) || '').trim();
+    if (!v) { showToast('内容不能为空'); return; }
+    const all = getCharFavs().map(x => x.id === it.id ? Object.assign({}, x, { text: v, editedAt: Date.now() }) : x);
+    saveCharFavs(all);
+    hideModal();
+    renderFavs();
+    showToast('已保存修改');
+  };
 }
 function favMergedHTML(items) {
   return `<div class="fav-merged">${(items || []).map(m => {
@@ -27973,9 +28231,11 @@ function showCharFavDetail(it) {
       <div class="fav-detail-text">“${escHTML(it.text)}”</div>
       ${it.sentCount ? `<div class="fav-detail-meta">Ta 把这句话发回过 ${it.sentCount} 次</div>` : ''}
     </div>
+    <button class="btn-primary" id="favDetailEdit">编辑这句话</button>
     <button class="btn-ghost" id="favDetailOpen">打开聊天</button>
     <button class="btn-ghost" id="favDetailClose">关闭</button>`);
-  document.getElementById('favDetailClose').onclick = hideModal;
+  document.getElementById('favDetailClose').onclick = () => { hideModal(); renderFavs(); };
+  document.getElementById('favDetailEdit').onclick = () => { hideModal(); showCharFavEdit(it); };
   document.getElementById('favDetailOpen').onclick = () => {
     hideModal();
     openFavChat(it.cid);
