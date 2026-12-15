@@ -6440,20 +6440,6 @@ const DATA_GROUPS = [
 ];
 
 const DEFAULT_ZIKA = [
-  { id: 'cat1', name: '日常', cards: [
-    { id: 'zk1', text: '想你了', emoji: '💙' },
-    { id: 'zk2', text: '抱抱你，今天辛苦啦', emoji: '🫂' },
-    { id: 'zk3', text: '要记得好好吃饭呀', emoji: '🍚' },
-  ]},
-  { id: 'cat2', name: '晚安', cards: [
-    { id: 'zk4', text: '晚安，好梦', emoji: '🌙' },
-    { id: 'zk5', text: '我一直都在你身边', emoji: '✨' },
-  ]},
-  { id: 'cat3', name: '心动', cards: [
-    { id: 'zk6', text: '今天也要开心哦', emoji: '🌸' },
-    { id: 'zk7', text: '好想见你', emoji: '💫' },
-    { id: 'zk8', text: '你是我的光', emoji: '🩵' },
-  ]},
 ];
 const DEFAULT_BIAOQING = [];   // 不再内置表情，只用用户上传的图片
 
@@ -6580,6 +6566,40 @@ function builtinCardsOfCategory(cfg, catId) {
   });
   return out;
 }
+function normZikaKey(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+/* 字卡池去重：同一句话只算一张，避免重复文本让某张卡概率翻倍 */
+function dedupeZikaPool(list) {
+  const seen = new Set();
+  const out = [];
+  (list || []).forEach(item => {
+    if (!item) return;
+    const isStr = typeof item === 'string';
+    const raw = isStr ? item : item.text;
+    const text = String(raw || '').trim();
+    if (!text) return;
+    const key = normZikaKey(text);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    if (isStr) out.push({ id: '', text, emoji: '', key });
+    else out.push(Object.assign({}, item, { text, key }));
+  });
+  return out;
+}
+function cardDisplayText(z) {
+  if (!z) return '';
+  return ((z.emoji ? z.emoji + ' ' : '') + String(z.text || '')).trim();
+}
+/* 聊天用的全部启用内置字卡（不按分类加权：所有启用的卡等概率随机） */
+function builtinAllCardsForChat() {
+  const cfg = getBuiltinZikaCfg();
+  if (!cfg.enabled || !cfg.scenes.chat.on) return [];
+  let out = [];
+  ['main', 'kaomoji', 'emoji', 'touch'].forEach(id => {
+    if (!cfg.cats[id] || !cfg.cats[id].on) return;
+    out = out.concat(builtinCardsOfCategory(cfg, id));
+  });
+  return dedupeZikaPool(out);
+}
 function pickBuiltinCategory(cfg) {
   const list = ['main', 'kaomoji', 'emoji', 'touch']
     .map(id => ({ id, on: cfg.cats[id].on, ratio: Math.max(0, cfg.cats[id].ratio || 0) }))
@@ -6606,9 +6626,13 @@ function getBuiltinCardsForScene(scene) {
   const sc = cfg.scenes[scene] || cfg.scenes.chat;
   if (!sc.on || sc.rate <= 0) return [];
   if (Math.random() * 100 >= sc.rate) return [];
-  const catId = pickBuiltinCategory(cfg);
-  if (!catId) return [];
-  return builtinCardsOfCategory(cfg, catId);
+  /* 所有启用的内置卡放在同一个池子里等概率随机，并按文本去重，避免短分类/重复文本概率偏高 */
+  let out = [];
+  ['main', 'kaomoji', 'emoji', 'touch'].forEach(id => {
+    if (!cfg.cats[id] || !cfg.cats[id].on) return;
+    out = out.concat(builtinCardsOfCategory(cfg, id));
+  });
+  return dedupeZikaPool(out);
 }
 function getBuiltinFallbackCards() {
   const cfg = getBuiltinZikaCfg();
@@ -6617,7 +6641,7 @@ function getBuiltinFallbackCards() {
   ['main', 'kaomoji', 'emoji', 'touch'].forEach(id => {
     if (cfg.cats[id].on) out = out.concat(builtinCardsOfCategory(cfg, id));
   });
-  return out;
+  return dedupeZikaPool(out);
 }
 function getBuiltinZikaCards() { return getBuiltinFallbackCards(); }
 /* 拍一拍自定义字卡库：Ta 拍你时从这里选 */
@@ -7204,32 +7228,22 @@ seed();
 
 /* 内置字卡包 7：第一次打开时按分类合并到公共字卡库，重复内容自动跳过 */
 function seedBuiltinZikaPack7() {
-  if (localStorage.getItem(LS.zikaPack7)) return;
-  const cats = getZika();
-  const seen = new Set();
-  cats.forEach(c => (c.cards || []).forEach(z => {
-    const t = String((z && z.text) || '').trim();
-    if (t) seen.add(t);
-  }));
-  const stamp = Date.now().toString(36);
-  BUILTIN_ZIKA_PACK_7.forEach((pc, ci) => {
-    let target = cats.find(c => c.name === pc.name);
-    if (!target) {
-      target = { id: 'catp7' + stamp + ci, name: pc.name, cards: [] };
-      cats.push(target);
-    }
-    target.cards = target.cards || [];
-    (pc.cards || []).forEach((raw, i) => {
-      const text = String(raw || '').trim();
-      if (!text || seen.has(text)) return;
-      target.cards.push({ id: 'zkp7' + stamp + ci + '_' + i, text });
-      seen.add(text);
-    });
-  });
-  storeSet(LS.zika, cats);
-  localStorage.setItem(LS.zikaPack7, '1');
+  /* 公共自定义字卡已清空：内置字卡包 7 不再写入公共库，内置字卡统一在「内置字卡」里使用 */
+  try { localStorage.setItem(LS.zikaPack7, '1'); } catch (_) {}
 }
 seedBuiltinZikaPack7();
+
+/* 更新检查：公共自定义字卡必须为空（一次性清掉旧的默认卡 / 内置包 / 历史公共卡） */
+(function ensurePublicZikaEmptyV3() {
+  try {
+    const FLAG = 'mengnv_zika_public_cleared_v3';
+    if (!localStorage.getItem(FLAG)) {
+      storeSet(LS.zika, []);
+      localStorage.setItem(LS.zikaPack7, '1');
+      localStorage.setItem(FLAG, '1');
+    }
+  } catch (_) {}
+})();
 
 /* 把公共库里的「秦彻专属」搬到秦彻的私人字卡库 */
 function migrateQincheCards() {
@@ -7323,11 +7337,21 @@ function getFuncCards(id) {
 }
 /* 系统预设字卡（全局只读） */
 function getSystemLibCards() { return SYSTEM_ZIKA.reduce((acc, c) => acc.concat(c.cards || []), []); }
-/* 某个梦角可用的所有字卡 = 系统预设 + 公共库 + 它自己的独立库 */
 /* 某个梦角可用的所有字卡；scene: chat / letter / moment */
+function getContactZikaSources(contactId) {
+  return {
+    pub: dedupeZikaPool(getSystemLibCards().concat(getLibCards('public'))),
+    priv: contactId ? dedupeZikaPool(getLibCards(contactId)) : [],
+    builtin: builtinAllCardsForChat(),
+  };
+}
 function getAllCardsForContact(id, scene) {
-  const custom = getSystemLibCards().concat(getLibCards('public'), id ? getLibCards(id) : []);
   const s = scene || 'chat';
+  if (s === 'chat') {
+    const src = getContactZikaSources(id);
+    return dedupeZikaPool([].concat(src.pub, src.priv, src.builtin));
+  }
+  const custom = dedupeZikaPool(getSystemLibCards().concat(getLibCards('public'), id ? getLibCards(id) : []));
   const builtin = getBuiltinCardsForScene(s);
   if (builtin.length) return builtin;
   if (!custom.length && builtinSceneUsable(s)) {
@@ -7337,25 +7361,87 @@ function getAllCardsForContact(id, scene) {
   return custom;
 }
 
-/* 按「公共 / 私人」比例抽取回复字卡；内置字卡按聊天使用概率决定本轮是否使用 */
-function getReplyZikaPool(contactId) {
+/* 最近一条对方文字消息：只用来避免“紧接着连续发同一句”，不改变其他字卡的等概率随机 */
+const zikaLastMsgByContact = {};
+function zikaCardNormDisplay(card) {
+  return normZikaKey(cardDisplayText(card));
+}
+function zikaLastThemCardInfo(contactId) {
+  const mem = zikaLastMsgByContact[contactId];
+  if (mem && (mem.display || (mem.keys && mem.keys.length))) {
+    return { keys: Array.isArray(mem.keys) ? mem.keys : [], display: mem.display || '' };
+  }
+  const hist = (getChats()[contactId] || []);
+  for (let i = hist.length - 1; i >= 0; i--) {
+    const m = hist[i];
+    if (!m || m.from !== 'them' || m.type !== 'text' || !m.text) continue;
+    let keys = [];
+    if (Array.isArray(m.zikaKeys)) keys = m.zikaKeys.slice();
+    else if (m.zikaKey) keys = [m.zikaKey];
+    return { keys, display: normZikaKey(m.text) };
+  }
+  return { keys: [], display: '' };
+}
+function noteZikaLastText(contactId, text, keys) {
+  if (!contactId) return;
+  zikaLastMsgByContact[contactId] = {
+    keys: Array.isArray(keys) ? keys.filter(Boolean) : [],
+    display: normZikaKey(text || ''),
+  };
+}
+function zikaPickerForContact(contactId) {
+  const src = getContactZikaSources(contactId);
   const st = getSettings();
-  const pub = getSystemLibCards().concat(getLibCards('public'));
-  const priv = contactId ? getLibCards(contactId) : [];
-  let custom;
-  if (!priv.length) custom = pub;
-  else if (!pub.length) custom = priv;
-  else {
-    const ratio = Math.max(0, Math.min(100, Number(st.zikaPublicRatio ?? 80)));
-    custom = (Math.random() * 100 < ratio) ? pub : priv;
+  const raw = [
+    { id: 'pub', w: Math.max(0, Number(st.zikaPoolPublic ?? 56)), cards: src.pub },
+    { id: 'priv', w: Math.max(0, Number(st.zikaPoolPrivate ?? 14)), cards: src.priv },
+    { id: 'builtin', w: Math.max(0, Number(st.zikaPoolBuiltin ?? 30)), cards: src.builtin },
+  ];
+  let usable = raw.filter(s => s.cards.length && s.w > 0);
+  if (!usable.length) usable = raw.filter(s => s.cards.length).map(s => Object.assign({}, s, { w: 1 }));
+  function chooseWeighted(list) {
+    const totalW = list.reduce((n, s) => n + s.w, 0) || 1;
+    let r = Math.random() * totalW;
+    for (const s of list) { if (r < s.w) return s; r -= s.w; }
+    return list[list.length - 1];
   }
-  const builtin = getBuiltinCardsForScene('chat');
-  if (builtin.length) return builtin;
-  if (!custom.length && builtinSceneUsable('chat')) {
-    const fb = getBuiltinFallbackCards();
-    if (fb.length) return fb;
+  function pick(used) {
+    if (!usable.length) return null;
+    used = used || new Set();
+    const last = zikaLastThemCardInfo(contactId);
+    const isLastCard = (c) => {
+      if (last.keys && last.keys.indexOf(c.key) >= 0) return true;
+      if (last.display && (c.key === last.display || zikaCardNormDisplay(c) === last.display)) return true;
+      return false;
+    };
+    const hasFresh = (s) => s.cards.some(c => !used.has(c.key) && !isLastCard(c));
+    const hasUnused = (s) => s.cards.some(c => !used.has(c.key));
+    /* 1) 按设置权重选来源 */
+    let chosen = chooseWeighted(usable);
+    if (!hasFresh(chosen)) {
+      const freshSources = usable.filter(hasFresh);
+      if (freshSources.length) {
+        chosen = chooseWeighted(freshSources);
+      } else {
+        const unusedSources = usable.filter(hasUnused);
+        if (!unusedSources.length) return null;
+        chosen = chooseWeighted(unusedSources);
+      }
+    }
+    /* 2) 来源内所有卡等概率随机；只排除本轮已抽过的、以及紧接着的上一条 */
+    let cands = chosen.cards.filter(c => !used.has(c.key) && !isLastCard(c));
+    if (!cands.length) cands = chosen.cards.filter(c => !used.has(c.key));
+    if (!cands.length) return null;
+    const card = cands[Math.floor(Math.random() * cands.length)];
+    used.add(card.key);
+    return card;
   }
-  return custom;
+  return { isEmpty: !usable.length, pick: pick, pickAny: pick };
+}
+/* 兼容旧调用：返回某梦角可用的全部去重字卡（公共 + 私人 + 内置） */
+function getReplyZikaPool(contactId) {
+  const src = getContactZikaSources(contactId);
+  return dedupeZikaPool([].concat(src.pub, src.priv, src.builtin));
 }
 
 /* ===== 表情包库：公共 + 各梦角独立 ===== */
@@ -7491,7 +7577,12 @@ const DEFAULT_SETTINGS = {
   pollNoPickRate: 20,      // 我发选择题时，梦角不选的概率 0~100
   surveyReplySec: 6,       // （旧）问卷作答时间（秒）
   surveyReplyMin: 2,       // 问卷作答时间（分钟）
-  zikaPublicRatio: 80,     // 公共字卡 / 私人字卡比例（公共 %）
+  zikaPublicRatio: 80,     // 旧版：公共字卡 / 私人字卡比例（公共 %）
+  zikaPoolPublic: 56,      // 字卡来源概率：公共自定义（%）
+  zikaPoolPrivate: 14,     // 字卡来源概率：私人自定义（%）
+  zikaPoolBuiltin: 30,     // 字卡来源概率：内置字卡（%）
+  zikaPoolV3: false,       // 是否已迁移到公共 / 私人 / 内置 100% 概率
+  favReplyRate: 12,        // 收藏回复概率（%），100% 每轮必带
   themPokeRate: 8,         // 梦角主动拍一拍概率 0~100
   charFavRate: 10,         // 梦角收藏我说话的概率 0~100
   probsV2: false,          // 是否已迁移新的红包/转账/收藏概率
@@ -7591,6 +7682,35 @@ function getSettings() {
     s.probsV2 = true;
     try { localStorage.setItem(LS.settings, JSON.stringify(s)); } catch (_) {}
   }
+  /* 字卡三类来源概率：从旧的「公共/私人比例 + 内置聊天概率」迁移到 公共 / 私人 / 内置 合计 100% */
+  if (!saved.zikaPoolV3) {
+    let bi = 0;
+    try {
+      const bcfg = getBuiltinZikaCfg();
+      if (bcfg.enabled && bcfg.scenes.chat.on) bi = Math.max(0, Math.min(100, Number(bcfg.scenes.chat.rate) || 0));
+    } catch (_) {}
+    const pubShare = Math.max(0, Math.min(100, Number(saved.zikaPublicRatio ?? 80)));
+    const custom = 100 - bi;
+    s.zikaPoolBuiltin = Math.round(bi);
+    s.zikaPoolPublic = Math.round(custom * pubShare / 100);
+    s.zikaPoolPrivate = Math.max(0, 100 - s.zikaPoolBuiltin - s.zikaPoolPublic);
+    s.zikaPoolV3 = true;
+    try { localStorage.setItem(LS.settings, JSON.stringify(s)); } catch (_) {}
+  }
+  s.zikaPoolPublic = Math.max(0, Math.min(100, Math.round(Number(s.zikaPoolPublic) || 0)));
+  s.zikaPoolPrivate = Math.max(0, Math.min(100, Math.round(Number(s.zikaPoolPrivate) || 0)));
+  s.zikaPoolBuiltin = Math.max(0, Math.min(100, Math.round(Number(s.zikaPoolBuiltin) || 0)));
+  const poolSum = s.zikaPoolPublic + s.zikaPoolPrivate + s.zikaPoolBuiltin;
+  if (poolSum !== 100) {
+    if (poolSum <= 0) { s.zikaPoolPublic = 56; s.zikaPoolPrivate = 14; s.zikaPoolBuiltin = 30; }
+    else {
+      s.zikaPoolPublic = Math.round(s.zikaPoolPublic * 100 / poolSum);
+      s.zikaPoolPrivate = Math.round(s.zikaPoolPrivate * 100 / poolSum);
+      s.zikaPoolBuiltin = Math.max(0, 100 - s.zikaPoolPublic - s.zikaPoolPrivate);
+    }
+  }
+  s.favReplyRate = Math.max(0, Math.min(100, Math.round(Number(s.favReplyRate ?? DEFAULT_SETTINGS.favReplyRate))));
+  s.charFavRate = Math.max(0, Math.min(100, Number(s.charFavRate ?? 10)));
   /* 朋友圈多字卡最少张数从 2 改成 1：老用户也迁到 1（只执行一次） */
   if (!saved.momentMinOneV2) {
     if (Number(s.momentCardMin) === 2) s.momentCardMin = 1;
@@ -8788,9 +8908,15 @@ function pushConfigPayload() {
   const contacts = getContacts().filter(c => !c.isGroup && !isContactBlocked(c)).map(c => {
     let cards = [];
     try {
-      cards = getAllCardsForContact(c.id, 'chat')
-        .map(z => String((z && z.text) || '').trim())
-        .filter(Boolean);
+      /* 后台主动消息也遵守 公共/私人/内置 的比例；只取概率大于 0 的来源，并去重 */
+      const src = getContactZikaSources(c.id);
+      const stNow = getSettings();
+      const picked = [];
+      if (Number(stNow.zikaPoolPublic ?? 0) > 0) picked.push.apply(picked, src.pub);
+      if (Number(stNow.zikaPoolPrivate ?? 0) > 0) picked.push.apply(picked, src.priv);
+      if (Number(stNow.zikaPoolBuiltin ?? 0) > 0) picked.push.apply(picked, src.builtin);
+      const pool = picked.length ? picked : [].concat(src.pub, src.priv, src.builtin);
+      cards = dedupeZikaPool(pool).map(z => String((z && z.text) || '').trim()).filter(Boolean);
     } catch (_) {}
     if (!cards.length) cards = [String(c.name || 'Ta') + ' 想你了'];
     return { id: c.id, name: c.name || 'Ta', emoji: c.emoji || '🌙', cards: cards.slice(0, 120) };
@@ -9001,13 +9127,37 @@ async function fetchPushPending(force) {
         pushId: it.id,
         silent: true,
       };
-      if (it.image) msg.image = it.image;
-      if (it.quote) msg.quote = it.quote;
-      if (it.favorText) msg.favorText = it.favorText;
-      if (it.senderId) msg.senderId = it.senderId;
+      ['image', 'quote', 'favorText', 'senderId', 'qid', 'songId', 'title', 'artist', 'coverUrl', 'amount', 'status', 'privateRp', 'auto', 'albumId', 'zikaKey', 'zikaKeys'].forEach(k => {
+        if (it[k] !== undefined && it[k] !== null) msg[k] = it[k];
+      });
+      if (msg.type === 'question') { msg.answer = null; msg.reply = null; }
       if (msg.type === 'sticker' && !msg.image) return;
+      if (msg.type === 'image' && !msg.image) return;
       if (msg.type === 'text' && !msg.text) return;
-      addMsg(it.cid, msg);
+      if (msg.auto && (msg.type === 'redpack' || msg.type === 'transfer')) {
+        commitMoneyEvent(it.cid, msg);
+      } else {
+        addMsg(it.cid, msg);
+      }
+      /* App 打开且不在该聊天里时，正常显示顶部来消息弹窗（不切换页面） */
+      try {
+        if (!document.hidden && msg.from === 'them' && msg.type !== 'system' && msg.type !== 'momentNotice') {
+          if (!(currentApp === '通信' && comState.view === 'chat' && comState.contactId === it.cid)) {
+            maybeNotifyIncoming(it.cid, Object.assign({}, msg, { silent: false }));
+          }
+        }
+      } catch (_) {}
+      /* 到点的推送消息也按设置概率触发撤回 */
+      try {
+        const stR = getSettings();
+        const rp = Number(stR.recallRate ?? 0);
+        if (rp > 0 && msg.type !== 'system' && Math.random() * 100 < rp) {
+          setTimeout(() => {
+            updateMsg(it.cid, msg.id, x => { if (x) x.recalled = true; });
+            if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === it.cid) renderChat();
+          }, 2200 + Math.random() * 3500);
+        }
+      } catch (_) {}
       /* 服务器回复已经到了，说明对方看过了：把「我」的消息标成已读 */
       try { markRead(it.cid); } catch (_) {}
       if (typingId === it.cid) {
@@ -9025,7 +9175,7 @@ async function fetchPushPending(force) {
         });
       } catch (_) {}
       if (currentApp === '通信' && comState.view === 'chat') renderChat();
-      else if (currentApp === '通信' && comState.view === 'list') renderComList();
+      else if (isWechatChatListActive()) renderComList();
     }
   } catch (_) {}
   finally { pushPollBusy = false; }
@@ -9198,6 +9348,7 @@ function checkBgProactive() {
     m.time = now;
     m.proactive = true;
     addMsg(c.id, m);
+    try { maybeThemBlock(c.id); } catch (_) {}
   }
   s.nextAt = now + step * (0.8 + Math.random() * 0.4);
   saveBgState(s);
@@ -9606,6 +9757,9 @@ function getChats() {
 
 let wecomTab = 'chat';
 function wecomTabIs(t) { return currentApp === '通信' && wecomTab === t; }
+function isWechatChatListActive() {
+  return currentApp === '通信' && wecomTab === 'chat' && comState && comState.view === 'list';
+}
 const WC_ICONS = {
   chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a7.8 7.8 0 0 1-8 7.6 9 9 0 0 1-2.6-.4L5 21l1.1-3.9a7.5 7.5 0 0 1-2-5.2 7.8 7.8 0 0 1 8-7.6 7.8 7.8 0 0 1 8.4 7.3Z"/><path d="M8.5 10.5h.01"/><path d="M12 10.5h.01"/><path d="M15.5 10.5h.01"/></svg>`,
   moments: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 14.5 3.2-4.3 2.6 3.2L16 11l1.8 3.5"/></svg>`,
@@ -9965,7 +10119,7 @@ function addMsg(id, msg) {
   storeSet(LS.chats, chats);
   if (msg.from === 'them' && msg.type !== 'system' && msg.type !== 'momentNotice' && !isViewingChat(id)) {
     setUnread(id, unreadOf(id) + 1);
-    if (currentApp === '通信' && comState.view === 'list') {
+    if (isWechatChatListActive()) {
       const si = document.getElementById('comSearch');
       if (si && si.value) { try { updateContactBadge(id); } catch (_) {} }
       else { try { renderComList(); } catch (_) {} }
@@ -10158,7 +10312,7 @@ function charFavMaybe(cid, msg) {
   if (!msg || msg.type !== 'text') return;
   const t = String(msg.text || '').trim();
   if (t.length < 2 || t.length > 120) return;
-  const base = Math.max(0, Math.min(30, Number(getSettings().charFavRate ?? 10)));
+  const base = Math.max(0, Math.min(100, Number(getSettings().charFavRate ?? 10)));
   const rate = base;
   if (rate <= 0 || Math.random() * 100 >= rate) return;
   const arr = getCharFavs();
@@ -10174,10 +10328,23 @@ function pickCharFav(cid) {
   return top[Math.floor(Math.random() * top.length)];
 }
 function maybeAttachCharFavReply(cid, msgs) {
-  if (!msgs || !msgs.length) return msgs;
-  if (Math.random() * 100 >= 12) return msgs;
-  const fav = pickCharFav(cid);
+  if (!msgs) return msgs;
+  const st = getSettings();
+  const rate = Math.max(0, Math.min(100, Number(st.favReplyRate ?? 12)));
+  if (rate <= 0) return msgs;
+  if (rate < 100 && Math.random() * 100 >= rate) return msgs;
+  const recentFav = new Set();
+  (getChats()[cid] || []).slice(-30).forEach(m => { if (m && m.type === 'fav' && m.text) recentFav.add(m.text); });
+  let fav = pickCharFav(cid);
   if (!fav) return msgs;
+  if (recentFav.has(fav.text)) {
+    const arr = getCharFavs().filter(x => (!cid || x.cid === cid) && !recentFav.has(x.text));
+    if (arr.length) {
+      arr.sort((a, b) => (a.sentCount || 0) - (b.sentCount || 0) || (a.lastSentAt || 0) - (b.lastSentAt || 0));
+      const top = arr.slice(0, Math.max(1, Math.ceil(arr.length / 2)));
+      fav = top[Math.floor(Math.random() * top.length)];
+    }
+  }
   msgs.push({ from: 'them', type: 'fav', text: fav.text, time: Date.now() });
   const all = getCharFavs().map(x => x.id === fav.id
     ? Object.assign({}, x, { sentCount: (x.sentCount || 0) + 1, lastSentAt: Date.now() })
@@ -12545,18 +12712,48 @@ function sendCallText() {
 
 /* 拍一拍 */
 /* 按设置生成一条字卡回复，可能把多张字卡拼成一句 */
-/* 按设置挑多张字卡，返回数组；没有触发多字卡时返回 null */
-function multiCardPick(pool) {
+/* 从加权采样器里抽多张不重复的字卡；没触发或不够两张返回 null */
+function drawMultiCardFromPicker(picker, used) {
   const st = getSettings();
   const rate = (typeof st.multiCardRate === 'number') ? st.multiCardRate : 30;
-  if (!Array.isArray(pool) || pool.length < 2) return null;
-  if (Math.random() * 100 >= rate) return null;
+  if (rate <= 0) return null;
+  if (rate < 100 && Math.random() * 100 >= rate) return null;
   let min = Math.round(+st.multiCardMin || 2);
   let max = Math.round(+st.multiCardMax || 3);
   min = Math.max(2, Math.min(10, min));
   max = Math.max(min, Math.min(10, max));
-  const need = Math.min(pool.length, min + Math.floor(Math.random() * (max - min + 1)));
-  const arr = pool.slice();
+  const need = min + Math.floor(Math.random() * (max - min + 1));
+  const tmp = new Set(used || []);
+  const picked = [];
+  for (let i = 0; i < need; i++) {
+    const c = picker.pick(tmp);
+    if (!c) break;
+    picked.push(c);
+  }
+  if (picked.length < 2) return null;
+  picked.forEach(c => used.add(c.key));
+  return picked;
+}
+function multiCardLine(picked) {
+  const st = getSettings();
+  const sep = (typeof st.multiCardSep === 'string') ? st.multiCardSep : ' ';
+  return picked.map(cardDisplayText).join(sep);
+}
+/* 旧接口：给一个数组时也按文本去重、不放回抽取 */
+function multiCardPick(pool) {
+  const st = getSettings();
+  const rate = (typeof st.multiCardRate === 'number') ? st.multiCardRate : 30;
+  if (!Array.isArray(pool) || pool.length < 2) return null;
+  if (rate <= 0) return null;
+  if (rate < 100 && Math.random() * 100 >= rate) return null;
+  const uniq = dedupeZikaPool(pool);
+  if (uniq.length < 2) return null;
+  let min = Math.round(+st.multiCardMin || 2);
+  let max = Math.round(+st.multiCardMax || 3);
+  min = Math.max(2, Math.min(10, min));
+  max = Math.max(min, Math.min(10, max));
+  const need = Math.min(uniq.length, min + Math.floor(Math.random() * (max - min + 1)));
+  const arr = uniq.slice();
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
@@ -12567,17 +12764,23 @@ function multiCardPick(pool) {
 function multiCardText(pool) {
   const picked = multiCardPick(pool);
   if (!picked) return null;
-  const st = getSettings();
-  const sep = (typeof st.multiCardSep === 'string') ? st.multiCardSep : ' ';
-  return picked.map(z => (z.emoji ? z.emoji + ' ' : '') + z.text).join(sep);
+  return multiCardLine(picked);
 }
 function pickPokeCard(contactId) {
-  const pool = getReplyZikaPool(contactId);
-  if (!pool.length) return '我在呢 ♡';
-  const multi = multiCardText(pool);
-  if (multi) return multi;
-  const z = pool[Math.floor(Math.random() * pool.length)];
-  return (z.emoji ? z.emoji + ' ' : '') + z.text;
+  const picker = zikaPickerForContact(contactId);
+  if (picker.isEmpty) return '我在呢 ♡';
+  const used = new Set();
+  const multi = drawMultiCardFromPicker(picker, used);
+  if (multi) {
+    const line = multiCardLine(multi);
+    noteZikaLastText(contactId, line, multi.map(c => c.key));
+    return line;
+  }
+  const z = picker.pick(used);
+  if (!z) return '我在呢 ♡';
+  const line = cardDisplayText(z);
+  noteZikaLastText(contactId, line, [z.key]);
+  return line;
 }
 function maybeThemPoke(cid) {
   const st = getSettings();
@@ -13875,7 +14078,7 @@ function showMergeTargetPicker(merge) {
     if (!target) return;
     addMsg(tid, { from: 'me', type: 'merge', merge, time: Date.now() });
     if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === tid) renderChat();
-    else if (currentApp === '通信' && comState.view === 'list') renderComList();
+    else if (isWechatChatListActive()) renderComList();
     showToast('已合并转发给 ' + (target.name || 'Ta'));
   });
 }
@@ -15076,34 +15279,73 @@ function buildModeReplies(mode, count) {
     return { from: 'them', type: 'text', text: `${chatCardReplyName(card)}（${rev ? '逆位' : '正位'}）`, time: Date.now() };
   });
 }
+function lastStickerImageInChat(cid) {
+  const arr = getChats()[cid] || [];
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const m = arr[i];
+    if (m && m.from === 'them' && m.type === 'sticker' && m.image) return m.image;
+  }
+  return '';
+}
+function getStickerPoolForContact(contactId) {
+  const raw = getAllBqForContact(contactId).filter(b => b && b.image);
+  const seen = new Set();
+  const out = [];
+  raw.forEach(b => {
+    if (seen.has(b.image)) return;
+    seen.add(b.image);
+    out.push(b);
+  });
+  return out;
+}
 function buildReplies(contactId, count, mode) {
   const chatMode = mode || getChatMode(contactId);
   if (chatMode === 'tarot' || chatMode === 'lenormand') return buildModeReplies(chatMode, count);
-  const zika = getReplyZikaPool(contactId);
-  const stickers = getAllBqForContact(contactId).filter(b => b && b.image);
-  const textPool = zika.map(z => ({ type: 'text', text: (z.emoji ? z.emoji + ' ' : '') + z.text }));
-  if (!textPool.length && !stickers.length) return [];
+  const picker = zikaPickerForContact(contactId);
+  const stickers = getStickerPoolForContact(contactId);
+  if (picker.isEmpty && !stickers.length) return [];
   const stSet = getSettings();
-  const stickerRate = Math.max(0, Math.min(100, Number(stSet.stickerRate ?? 25)));
   const n = Math.max(1, Math.min(10, count || 1));
+  const used = new Set();
   const out = [];
+  /* 1) 字卡：每个气泡独立按「公共 / 私人 / 内置」比例加权，每张卡等概率，不放回、避开最近说过的 */
   for (let i = 0; i < n; i++) {
-    /* 每条回复单独按「表情包概率」判定；没触发时再按字卡生成文字 */
-    const useSticker = stickers.length > 0 && Math.random() * 100 < stickerRate;
-    if (useSticker) {
-      const b = stickers[Math.floor(Math.random() * stickers.length)];
-      out.push({ from: 'them', type: 'sticker', image: b.image, time: Date.now() });
+    const multi = drawMultiCardFromPicker(picker, used);
+    if (multi && multi.length) {
+      const line = multiCardLine(multi);
+      out.push({
+        from: 'them', type: 'text', text: line, time: Date.now(),
+        zikaKey: multi[0].key, zikaKeys: multi.map(c => c.key),
+      });
+      noteZikaLastText(contactId, line, multi.map(c => c.key));
       continue;
     }
-    const multi = multiCardText(zika);
-    if (multi) { out.push({ from: 'them', type: 'text', text: multi, time: Date.now() }); continue; }
-    if (textPool.length) {
-      const t = textPool[Math.floor(Math.random() * textPool.length)];
-      out.push({ from: 'them', time: Date.now(), ...t });
-    } else if (stickers.length) {
-      const b = stickers[Math.floor(Math.random() * stickers.length)];
-      out.push({ from: 'them', type: 'sticker', image: b.image, time: Date.now() });
+    const card = picker.pick(used);
+    if (card) {
+      const line = cardDisplayText(card);
+      out.push({ from: 'them', type: 'text', text: line, time: Date.now(), zikaKey: card.key });
+      noteZikaLastText(contactId, line, [card.key]);
     }
+  }
+  /* 2) 表情包：每轮只判定一次；100% 则每轮必带至少一张；可穿插在任意字卡来源之间 */
+  const stickerRate = Math.max(0, Math.min(100, Number(stSet.stickerRate ?? 25)));
+  const wantSticker = stickers.length > 0 && (stickerRate >= 100 || Math.random() * 100 < stickerRate);
+  if (wantSticker) {
+    const lastImg = lastStickerImageInChat(contactId);
+    let pool = stickers.filter(b => b.image !== lastImg);
+    if (!pool.length) pool = stickers;
+    const b = pool[Math.floor(Math.random() * pool.length)];
+    const smsg = { from: 'them', type: 'sticker', image: b.image, time: Date.now() };
+    const pos = out.length ? Math.floor(Math.random() * (out.length + 1)) : 0;
+    out.splice(pos, 0, smsg);
+  }
+  /* 3) 没有文字字卡可用但只有表情包时，也至少发一张表情包 */
+  if (!out.length && stickers.length) {
+    const lastImg = lastStickerImageInChat(contactId);
+    let pool = stickers.filter(b => b.image !== lastImg);
+    if (!pool.length) pool = stickers;
+    const b = pool[Math.floor(Math.random() * pool.length)];
+    out.push({ from: 'them', type: 'sticker', image: b.image, time: Date.now() });
   }
   if (out.length && Math.random() < 0.15) {
     const textIdx = out.map((m, i) => m.type === 'text' ? i : -1).filter(i => i >= 0);
@@ -15127,40 +15369,52 @@ function markLastNoReply(cid) {
   if (!last) return;
   updateMsg(cid, last.id, m => { m.read = true; m.readNoReply = true; });
 }
-function themSendMoneyEvent(cid) {
+function planMoneyEvent(cid) {
   const st = getSettings();
   const a = getAssets();
   const bal = a.contacts[cid] || 0;
-  if (bal < 5) return false;
+  if (bal < 5) return null;
   const rpP = Math.max(0, Math.min(100, st.redpackRate ?? 50));
   const trP = Math.max(0, Math.min(100, st.transferRate ?? 50));
-  const rollMoney = Math.random() * 100;
-  const isRp = rollMoney < rpP;
-  const isTr = !isRp && rollMoney < rpP + trP;
-  if (!isRp && !isTr) return false;
+  const roll = Math.random() * 100;
+  const isRp = roll < rpP;
+  const isTr = !isRp && roll < rpP + trP;
+  if (!isRp && !isTr) return null;
   let min = isRp ? Number(st.themRpMin ?? 52) : Number(st.themTrMin ?? 520);
   let max = isRp ? Number(st.themRpMax ?? 5200) : Number(st.themTrMax ?? 52000);
   if (!Number.isFinite(min) || min < 1) min = isRp ? 52 : 520;
   if (!Number.isFinite(max) || max < min) max = isRp ? 5200 : 52000;
-  /* 红包有 50% 概率发特殊意义金额；转账保持随机 */
   let amount = Math.floor(min + Math.random() * (max - min + 1));
   if (isRp && Math.random() < 0.5) {
     const SPECIAL_RP_AMOUNTS = [52, 520, 66, 88, 666, 888, 6666, 8888, 13.14, 1314];
     amount = SPECIAL_RP_AMOUNTS[Math.floor(Math.random() * SPECIAL_RP_AMOUNTS.length)];
   }
   amount = coin(amount);
-  if (!(amount > 0)) return false;
-  a.contacts[cid] = coin(Math.max(0, bal - Math.min(bal, amount)));
-  saveAssets(a);
-  addMsg(cid, {
+  if (!(amount > 0)) return null;
+  return {
     from: 'them', type: isRp ? 'redpack' : 'transfer', amount, auto: true,
     status: 'pending', privateRp: isRp,
     text: isRp ? '给你发个红包，拿去买喜欢的' : '一点心意，收下吧',
     time: Date.now(),
-  });
+  };
+}
+function commitMoneyEvent(cid, msg) {
+  if (!msg) return false;
+  const a = getAssets();
+  const bal = a.contacts[cid] || 0;
+  a.contacts[cid] = coin(Math.max(0, bal - Math.min(bal, Number(msg.amount) || 0)));
+  saveAssets(a);
+  addMsg(cid, msg);
+  return true;
+}
+function themSendMoneyEvent(cid) {
+  const msg = planMoneyEvent(cid);
+  if (!msg) return false;
+  commitMoneyEvent(cid, msg);
   if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
   return true;
 }
+
 const serverReplyKeys = {};
 const serverStickerTimers = {};
 function clearServerStickerTimers(cid) {
@@ -15183,6 +15437,57 @@ async function cancelServerReply(cid) {
     });
   } catch (_) {}
 }
+function decorateRoundMessages(cid, msgs, isGroup) {
+  const st = getSettings();
+  if (!msgs) msgs = [];
+  if (msgs.length && Math.random() * 100 < (st.quoteRate ?? 20)) {
+    const lastMine = lastMyTextMsg(cid);
+    if (lastMine) msgs[0].quote = { text: msgPlainText(lastMine), from: 'me', name: st.myName || '我' };
+  }
+  maybeAttachCharFavReply(cid, msgs);
+  if (!isGroup) maybeAttachAlbumPhoto(cid, msgs);
+  if (Math.random() < 0.35) { try { maybeRetroFavImage(cid); } catch (_) {} }
+  if (msgs[0]) {
+    let pv = (pendingVideoReply && pendingVideoReply.cid === cid) ? pendingVideoReply : null;
+    if (pendingVideoReply && pendingVideoReply.cid === cid) pendingVideoReply = null;
+    if (!pv) pv = lastVideoToQuote(cid);
+    if (pv) msgs[0].quote = { text: (pv.icon || '🎬') + ' ' + (pv.title || '视频'), from: 'me', name: st.myName || '我' };
+  }
+  return msgs;
+}
+/* 跟在一轮回复后面的附加消息：问答题 / 听歌邀请 / 红包或转账（概率都来自统一设置） */
+function appendRoundExtras(cid, msgs) {
+  const st = getSettings();
+  if ((st.questionRate ?? 30) > 0 && !pendingQuestion(cid) && Math.random() * 100 < (st.questionRate ?? 30)) {
+    const q = pickFuncCard('question');
+    if (q) msgs.push({ from: 'them', type: 'question', text: q.text, qid: q.id || '', answer: null, reply: null, time: Date.now() });
+  }
+  if ((st.musicInviteRate ?? 10) > 0 && Math.random() * 100 < (st.musicInviteRate ?? 10)) {
+    const mi = planMusicInvite(cid);
+    if (mi) msgs.push(mi);
+  }
+  const mm = planMoneyEvent(cid);
+  if (mm) msgs.push(mm);
+  return msgs;
+}
+const SERVER_ITEM_FIELDS = ['favorText', 'quote', 'senderId', 'qid', 'songId', 'title', 'artist', 'coverUrl', 'amount', 'status', 'privateRp', 'auto', 'albumId', 'zikaKey', 'zikaKeys'];
+function isServerSendableImage(src) {
+  return typeof src === 'string' && !!src && (src.indexOf('idb:') === 0 || src.length <= 1500);
+}
+function roundMessageToServerItem(m, at) {
+  const t = m.type || 'text';
+  if (t === 'sticker' || t === 'image') {
+    if (!m.image || !isServerSendableImage(m.image)) return null;
+    const it = { type: t, image: m.image, text: t === 'sticker' ? '[表情]' : '[图片]', time: at };
+    if (m.albumId) it.albumId = m.albumId;
+    return it;
+  }
+  if (t === 'text' && !m.text) return null;
+  if (!m.text && t !== 'text') return null;
+  const it = { type: t, text: m.text || '', time: at };
+  SERVER_ITEM_FIELDS.forEach(k => { if (m[k] !== undefined) it[k] = m[k]; });
+  return it;
+}
 async function scheduleServerReply(c, msgs, sec) {
   const ps = getPushState();
   const base = pushServerBase();
@@ -15196,37 +15501,25 @@ async function scheduleServerReply(c, msgs, sec) {
   const localStickers = [];
   for (const m of msgs) {
     const gapMs = randomCardGap(st);
-    if (m.type === 'sticker' && m.image) {
-      /* 图片只存在本地 IndexedDB，推送只传文字；表情包在本地按时间出现 */
-      localStickers.push({ image: m.image, at: at });
-      at += gapMs;
-      continue;
+    const it = roundMessageToServerItem(m, at);
+    if (it) items.push(it);
+    else {
+      /* 超大 dataURL 图片之类无法放进推送体积，留在本地按时出现 */
+      localStickers.push({ msg: Object.assign({}, m), at });
     }
-    /* 服务器推送只承载文字，其他类型留在本地处理，避免把大图写进服务器 */
-    if (m.type && m.type !== 'text') continue;
-    if (!m.text) continue;
-    const it = { type: 'text', text: m.text, time: at };
-    if (m.favorText) it.favorText = m.favorText;
-    if (m.quote) it.quote = m.quote;
-    items.push(it);
     at += gapMs;
   }
   if (!items.length && !localStickers.length) {
-    const pool = getReplyZikaPool(c.id);
-    const z = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    const picker = zikaPickerForContact(c.id);
+    const z = picker.pick();
     items.push({
       type: 'text',
-      text: z && z.text ? ((z.emoji ? z.emoji + ' ' : '') + z.text) : '我在呢',
+      text: z ? cardDisplayText(z) : '我在呢',
       time: at,
     });
   }
-  /* 只有表情包、没有文字时不需要服务器定时推送 */
   if (!items.length && localStickers.length) {
-    return { key: '', due: firstDue, localStickers, noServer: true };
-  }
-  if (items.length && Math.random() * 100 < (st.quoteRate ?? 20)) {
-    const last = lastMyTextMsg(c.id);
-    if (last) items[0].quote = { text: msgPlainText(last), from: 'me', name: st.myName || '我' };
+    return { key: '', due: firstDue, localStickers, lastTime: at, noServer: true };
   }
   const key = 'sr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   try {
@@ -15236,7 +15529,7 @@ async function scheduleServerReply(c, msgs, sec) {
     });
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
-    return { key, due: firstDue, localStickers };
+    return { key, due: firstDue, localStickers, lastTime: at };
   } catch (_) {
     return null;
   }
@@ -15251,16 +15544,33 @@ function scheduleLocalStickerReplies(cid, list) {
       const cur = serverStickerTimers[cid];
       if (cur) { const i = cur.indexOf(tid); if (i >= 0) cur.splice(i, 1); }
       if (!getContacts().some(x => x.id === cid)) return;
-      const msg = { from: 'them', type: 'sticker', image: item.image, time: Date.now() };
-      addMsg(cid, msg);
+      const msg = item.msg ? Object.assign({}, item.msg) : { from: 'them', type: item.type || 'sticker', image: item.image, time: Date.now() };
+      msg.time = Date.now();
+      if (msg.type === 'redpack' || msg.type === 'transfer') commitMoneyEvent(cid, msg);
+      else addMsg(cid, msg);
       try { markRead(cid); } catch (_) {}
       if (typingId === cid) { typingId = null; typingName = null; }
       if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
-      else if (currentApp === '通信' && comState.view === 'list') renderComList();
+      else if (isWechatChatListActive()) renderComList();
     }, wait);
     arr.push(tid);
   });
   serverStickerTimers[cid] = arr;
+}
+function schedulePushRoundLocalExtras(cid, lastTime) {
+  const st = getSettings();
+  const wait = Math.max(0, Number(lastTime || Date.now()) - Date.now());
+  const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid;
+  setTimeout(() => { try { maybeThemBlock(cid); } catch (_) {} }, wait + 300);
+  const mallData = getMallData();
+  const giftRate = +mallData.settings.giftRate || 0;
+  if (giftRate && Math.random() * 100 < giftRate * 0.35) {
+    setTimeout(() => { if (inChat()) mallTryGift(false); }, wait + 1200);
+  }
+  if (Math.random() * 100 < (st.coinRequestRate ?? 8)) {
+    setTimeout(() => { try { showCoinRequest(cid, false); } catch (_) {} }, wait + 1800 + Math.random() * 1500);
+  }
+  setTimeout(() => { try { maybeIncomingCall(cid); } catch (_) {} }, wait + 600);
 }
 async function scheduleRoundReply(c) {
   if (!c) return;
@@ -15269,20 +15579,31 @@ async function scheduleRoundReply(c) {
   if (typingId === c.id) { typingId = null; typingName = null; }
   const st = getSettings();
   const sec = Math.max(1, Math.min(30, Number(st.roundGapSec) || 3));
-  /* 开启手机通知后：一對一回复交给服务器按时推送，网页关了也能回 */
+  /* 开启手机通知后：一对一回复交给服务器按时推送，网页关了也能回 */
   if (pushEnabled() && !c.isGroup) {
     try { await cancelServerReply(c.id); } catch (_) {}
+    /* 已读不回：推送模式下也要遵守 */
+    if (st.readNoReply && Math.random() * 100 < st.readNoReplyRate) {
+      setTimeout(() => {
+        try { markRead(c.id); markLastNoReply(c.id); } catch (_) {}
+        clearBgPending(c.id);
+        clearTypingIndicator();
+        if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id) renderChat();
+      }, sec * 1000);
+      return;
+    }
     const msgs = buildReplies(c.id, randomReplyCount(st), getChatMode(c.id));
     if (msgs.length) {
+      decorateRoundMessages(c.id, msgs, false);
+      appendRoundExtras(c.id, msgs);
       const planned = await scheduleServerReply(c, msgs, sec);
       if (planned) {
         const firstDue = planned.due || Date.now();
+        const lastTime = Math.max(firstDue, planned.lastTime || firstDue);
         const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id;
-        /* 发出消息后马上显示“正在输入”，不用等到回复快到时才出现 */
         armTypingIndicator(c.id);
         if (planned.key) {
           serverReplyKeys[c.id] = planned.key;
-          /* 快到回复时间时显示“正在输入” */
           setTimeout(() => {
             if (serverReplyKeys[c.id] !== planned.key) return;
             if (!inChat() || typingId) return;
@@ -15290,25 +15611,23 @@ async function scheduleRoundReply(c) {
             typingName = null;
             paintChatTypingTitle();
           }, Math.max(0, firstDue - Date.now() - 2200));
-          /* 如果推送迟迟没到，收掉输入动画，避免一直显示 */
           setTimeout(() => {
             if (serverReplyKeys[c.id] !== planned.key) return;
             if (typingId !== c.id) return;
             typingId = null;
             typingName = null;
             if (inChat()) renderChat();
-          }, Math.max(0, firstDue - Date.now()) + 10000);
+          }, Math.max(0, lastTime - Date.now()) + 3000);
         } else {
-          /* 只有表情包的一轮：本地发完后收掉输入动画 */
-          const lastAt = (planned.localStickers || []).reduce((t, s) => Math.max(t, Number(s.at) || 0), firstDue);
           setTimeout(() => {
             if (typingId !== c.id) return;
             typingId = null;
             typingName = null;
             if (inChat()) renderChat();
-          }, Math.max(0, lastAt - Date.now()) + 2500);
+          }, Math.max(0, lastTime - Date.now()) + 2500);
         }
         scheduleLocalStickerReplies(c.id, planned.localStickers || []);
+        schedulePushRoundLocalExtras(c.id, lastTime);
         return;
       }
     }
@@ -15395,22 +15714,7 @@ function autoReply(id, toCall) {
     if (toCall) { if (callAlive()) renderCallMessages(); }
     else if (inChat()) paintChatTypingTitle();
     const msgs = buildReplies(id, replyN, getChatMode(id));
-    if (!toCall && msgs.length && Math.random() * 100 < (st.quoteRate ?? 20)) {
-      const lastMine = lastMyTextMsg(id);
-      if (lastMine) msgs[0].quote = { text: msgPlainText(lastMine), from: 'me', name: st.myName || '我' };
-    }
-    if (!toCall) maybeAttachCharFavReply(id, msgs);
-    if (!toCall) {
-      const cm = getContacts().find(x => x.id === id);
-      if (!cm || !cm.isGroup) maybeAttachAlbumPhoto(id, msgs);
-    }
-    if (!toCall && Math.random() < 0.35) maybeRetroFavImage(id);
-    if (!toCall) {
-      let pv = (pendingVideoReply && pendingVideoReply.cid === id) ? pendingVideoReply : null;
-      if (pendingVideoReply && pendingVideoReply.cid === id) pendingVideoReply = null;
-      if (!pv) pv = lastVideoToQuote(id);
-      if (pv && msgs[0]) msgs[0].quote = { text: (pv.icon || '🎬') + ' ' + (pv.title || '视频'), from: 'me', name: st.myName || '我' };
-    }
+    if (!toCall) decorateRoundMessages(id, msgs, false);
     const recallP = st.recallRate ?? 0;
     let delay = 0;
     msgs.forEach((m, idx) => {
@@ -15457,6 +15761,7 @@ function autoReply(id, toCall) {
         if (Math.random() * 100 < (st.coinRequestRate ?? 8)) {
           setTimeout(() => showCoinRequest(id, false), 2200 + Math.random() * 1500);
         }
+        try { maybeThemBlock(id); } catch (_) {}
       }
       maybeIncomingCall(id);
     }, delay + 60);
@@ -15662,26 +15967,20 @@ function maybeChatCheckin(cid) {
   const ent = g ? null : getContacts().find(c => c.id === cid);
   if (!g && !ent) return;
   const st = getSettings();
-  const meta = chatPopupMeta[cid] || (chatPopupMeta[cid] = {});
-  const now = Date.now();
-  const COOLDOWN = 60 * 1000;
   const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid;
 
-  // 查岗：只发生在私聊
-  if (!g && (st.chakanRate ?? 25) > 0 && now - (meta.chakanAt || 0) > COOLDOWN &&
-      Math.random() * 100 < (st.chakanRate ?? 25)) {
+  // 查岗：只发生在私聊，每次打开私聊按设置概率判定
+  if (!g && (st.chakanRate ?? 25) > 0 && Math.random() * 100 < (st.chakanRate ?? 25)) {
     const card = pickFuncCard('chakan');
     if (card) {
-      meta.chakanAt = now;
       setTimeout(() => {
         if (inChat() && !document.getElementById('modalMask').classList.contains('show')) showChakanModal(ent, card);
       }, 800);
       return;
     }
   }
-  // 吐槽：私聊 / 群聊都可以
-  if ((st.roastRate ?? 10) > 0 && now - (meta.roastAt || 0) > COOLDOWN &&
-      Math.random() * 100 < (st.roastRate ?? 10)) {
+  // 吐槽：私聊 / 群聊都可以，每次打开聊天按设置概率判定
+  if ((st.roastRate ?? 10) > 0 && Math.random() * 100 < (st.roastRate ?? 10)) {
     const card = pickFuncCard('roast');
     if (card) {
       let who = ent;
@@ -15690,7 +15989,6 @@ function maybeChatCheckin(cid) {
         if (!members.length) return;
         who = members[Math.floor(Math.random() * members.length)];
       }
-      meta.roastAt = now;
       setTimeout(() => {
         if (inChat() && !document.getElementById('modalMask').classList.contains('show')) showRoastPopup(cid, who, card);
       }, 1100);
@@ -15744,24 +16042,25 @@ function showRoastPopup(cid, c, card) {
   document.getElementById('roastOk').onclick = hideModal;
 }
 
-/* 私聊：梦角邀请一起听歌 */
-const musicInviteMeta = {};
-function maybeInviteMusic(contactId) {
+/* 私聊：梦角邀请一起听歌（概率完全由音乐邀请概率设置控制） */
+function planMusicInvite(contactId) {
   const songs = musicSongs();
-  if (!songs.length) return false;
-  const now = Date.now();
-  if (now - (musicInviteMeta[contactId] || 0) < 3 * 60 * 1000) return false;
+  if (!songs.length) return null;
   const c = getContacts().find(x => x.id === contactId);
-  if (!c) return false;
+  if (!c) return null;
   const song = songs[Math.floor(Math.random() * songs.length)];
-  musicInviteMeta[contactId] = now;
-  addMsg(contactId, {
+  return {
     from: 'them', type: 'music', songId: song.id,
     title: song.title, artist: song.artist,
     coverUrl: song.coverUrl || '',
     text: '一起听这首歌吗？',
     time: Date.now(),
-  });
+  };
+}
+function maybeInviteMusic(contactId) {
+  const msg = planMusicInvite(contactId);
+  if (!msg) return false;
+  addMsg(contactId, msg);
   return true;
 }
 
@@ -16030,6 +16329,8 @@ function showChatSettings(tab) {
     </div>
 
     <div class="settings-pane${chatSettingsTab === 'chat' ? '' : ' hidden'}" data-pane="chat">
+      <div class="rp-note" style="text-align:left;margin:0 0 8px">字卡来源比例（公共 / 私人 / 内置 合计 100%）、表情包、收藏回复 / 收藏概率、红包与转账、查岗、吐槽、听歌、拉黑 / 好友申请通过率，已统一移到「字卡」App 右上角「概率」里调整。</div>
+      <div class="stm-row" style="margin:0 0 10px"><button class="stm-btn primary" id="setOpenZikaProb">打开字卡概率设置</button></div>
       ${ent ? `<div class="set-group">
         <div class="set-group-head"><span>转换模式</span><b id="chatModeVal">${ent.replyMode === 'tarot' ? '塔罗模式' : ent.replyMode === 'lenormand' ? '雷诺曼模式' : '正常模式'}</b></div>
         <div class="stm-row" id="chatModeRow">
@@ -16113,18 +16414,6 @@ function showChatSettings(tab) {
         </select>
       </div>
       <div class="set-group">
-        <div class="set-group-head"><span>公共 / 私人字卡比例</span><b id="setZikaRatioVal">公共 ${st.zikaPublicRatio ?? 80}% · 私人 ${100 - (st.zikaPublicRatio ?? 80)}%</b></div>
-        <input type="range" min="0" max="100" id="setZikaRatio" value="${st.zikaPublicRatio ?? 80}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 8px">默认 80:20；私人字卡为空时会自动全用公共字卡</div>
-
-      <div class="set-group">
-        <div class="set-group-head"><span>梦角收藏我说话的概率</span><b id="setCharFavVal">${st.charFavRate ?? 10}%</b></div>
-        <input type="range" min="0" max="20" id="setCharFav" value="${st.charFavRate ?? 10}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 8px">默认 10%：每次说话按这个概率判定；收藏的话会出现在「收藏夹 → Ta 收藏的」</div>
-
-      <div class="set-group">
         <div class="set-group-head"><span>Ta 从相册发照片概率</span><b id="setAlbumSendVal">${Math.round((st.albumSendRate ?? 10) / 2)}%~${st.albumSendRate ?? 10}%</b></div>
         <input type="range" min="0" max="20" id="setAlbumSend" value="${st.albumSendRate ?? 10}">
       </div>
@@ -16186,12 +16475,6 @@ function showChatSettings(tab) {
         </div>
       </div>
 
-      <div class="set-group">
-        <div class="set-group-head"><span>发送表情包概率</span><b id="setStickerRateVal">${st.stickerRate ?? 25}%</b></div>
-        <input type="range" min="0" max="100" id="setStickerRate" value="${st.stickerRate ?? 25}" data-suffix="%">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">Ta 每条回复有这么多概率改发一张表情包（公共 + 梦角专属表情）；调到 0 就不发表情包</div>
-
       <div class="rp-note" style="text-align:left;margin:2px 0 10px">主动消息间隔 / 每次条数 / 静默时间在「设置 → 后台保活与消息通知」里设置。正常聊天和回复不受频率限制。</div>
 
       <div class="set-row">
@@ -16250,14 +16533,7 @@ function showChatSettings(tab) {
         <span class="switch${st.blockEnabled ? ' on' : ''}" id="setBlockEnabled"><i></i></span>
       </div>
       <div id="setBlockRows" style="${st.blockEnabled ? '' : 'opacity:0.45'}">
-        <div class="set-group">
-          <div class="set-group-head"><span>梦角拉黑我概率</span><b id="setThemBlockVal">${st.themBlockRate ?? 3}%</b></div>
-          <input type="range" min="0" max="100" id="setThemBlockRate" value="${st.themBlockRate ?? 3}">
-        </div>
-        <div class="set-group">
-          <div class="set-group-head"><span>好友申请通过率</span><b id="setBlockAcceptVal">${st.blockAcceptRate ?? 60}%</b></div>
-          <input type="range" min="0" max="100" id="setBlockAcceptRate" value="${st.blockAcceptRate ?? 60}">
-        </div>
+        <div class="rp-note" style="text-align:left;margin:-2px 0 8px">拉黑概率 / 好友申请通过率在「字卡」App 右上角「概率」里调整。</div>
         <div class="set-row">
           <span class="set-label">当前状态</span>
           <b style="font-size:10px;color:${ent && (ent.blockedByThem || ent.blockedByMe) ? '#cf7387' : 'var(--text-soft)'}">${!ent ? '选择聊天后设置' : ent.blockedByThem ? '对方已拉黑你' : ent.blockedByMe ? '你已拉黑对方' : '正常'}</b>
@@ -16268,35 +16544,7 @@ function showChatSettings(tab) {
         </div>
       </div>` : ''}
 
-      <div class="set-group">
-        <div class="set-group-head"><span>查岗概率</span><b id="setChakanRateVal">${st.chakanRate ?? 25}%</b></div>
-        <input type="range" min="0" max="100" id="setChakanRate" value="${st.chakanRate ?? 25}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">每次打开私聊时判定；查岗内容来自「查岗」分类</div>
-
-      <div class="set-group">
-        <div class="set-group-head"><span>吐槽概率</span><b id="setRoastRateVal">${st.roastRate ?? 10}%</b></div>
-        <input type="range" min="0" max="100" id="setRoastRate" value="${st.roastRate ?? 10}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">打开聊天时有概率弹窗吐槽，吐槽会留在聊天里；内容来自「TA的吐槽」分类</div>
-
-      <div class="set-group">
-        <div class="set-group-head"><span>听歌邀请概率</span><b id="setMusicInviteRateVal">${st.musicInviteRate ?? 10}%</b></div>
-        <input type="range" min="0" max="100" id="setMusicInviteRate" value="${st.musicInviteRate ?? 10}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">梦角回复后有概率在私聊邀请你一起听歌；点邀请卡片直接打开 QQ 音乐播放</div>
-
-      <div class="set-group">
-        <div class="set-group-head"><span>红包概率</span><b id="setRedpackRateVal">${st.redpackRate ?? 50}%</b></div>
-        <input type="range" min="0" max="100" id="setRedpackRate" value="${st.redpackRate ?? 50}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">私聊红包概率；群聊红包由「红包与转账设置」里每个梦角的概率决定</div>
-
-      <div class="set-group">
-        <div class="set-group-head"><span>转账概率</span><b id="setTransferRateVal">${st.transferRate ?? 50}%</b></div>
-        <input type="range" min="0" max="100" id="setTransferRate" value="${st.transferRate ?? 50}">
-      </div>
-      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">私聊转账概率；群聊转账由「红包与转账设置」里每个梦角的概率决定</div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 10px">查岗、吐槽、听歌邀请、红包、转账概率已统一在「字卡」App 右上角「概率」里调整；修改后立即生效。</div>
 
       <div class="set-row">
         <span class="set-label">Ta 红包金额</span>
@@ -16381,6 +16629,12 @@ function showChatSettings(tab) {
   if (closeTop) closeTop.onclick = () => { commitSettings(); hideModal(); };
   const saveTop = document.getElementById('setSaveTop');
   if (saveTop) saveTop.onclick = () => { commitSettings(); hideModal(); showToast('设置已保存'); };
+  const zprobBtn = document.getElementById('setOpenZikaProb');
+  if (zprobBtn) zprobBtn.onclick = () => {
+    hideModal();
+    openApp('字卡');
+    setTimeout(() => { try { showZikaProbSettings(); } catch (_) {} }, 280);
+  };
   const searchInput = document.getElementById('setSearch');
   const searchEmpty = document.getElementById('setSearchEmpty');
   function applySearch() {
@@ -18674,9 +18928,8 @@ function builtinSettingsHTML(cfg) {
     html += `<div class="zk-set-note">开关对所有梦角生效。关闭后，对应场景完全不再使用内置字卡。</div>`;
     if (!builtinCustomCardCount()) html += `<div class="zk-set-note" style="color:#c07a89">当前没有自定义字卡：关闭某个场景后，该场景可能没有可用的回复。</div>`;
   } else if (zkBuiltinSetTab === 'rate') {
-    html += `<div class="zk-set-note">使用概率（内置字卡与自定义字卡的占比；0 即该场景不用内置字卡）</div>`;
+    html += `<div class="zk-set-note">写信 / 朋友圈使用内置字卡的概率；聊天时的「公共 / 私人 / 内置」占比请到字卡右上角「概率」里统一调整。</div>`;
     html += `<div class="zk-set-card">` + [
-      ['chat', '聊天使用概率'],
       ['letter', '写信使用概率'],
       ['moment', '朋友圈使用概率'],
     ].map(([id, name]) =>
@@ -18684,21 +18937,13 @@ function builtinSettingsHTML(cfg) {
         <button data-brate="${id}" data-d="-5">−</button><b data-brate-val="${id}">${cfg.scenes[id].rate}</b><button data-brate="${id}" data-d="5">+</button>
       </div></div>`
     ).join('') + `</div>`;
-    html += `<div class="zk-set-note">例如聊天设为 30%，本次回复有 30% 从内置字卡里选，70% 从你自己的字卡里选。</div>`;
-    if (!builtinCustomCardCount()) html += `<div class="zk-set-note" style="color:#c07a89">当前没有自定义字卡：内置字卡会作为兜底使用，概率只在有自定义字卡时生效。</div>`;
+    html += `<div class="zk-set-note">这里只影响写信和朋友圈场景；聊天回复的内置字卡比例在「概率」里和公共/私人一起合计 100%。</div>`;
   } else {
     html += `<div class="zk-set-sub">分类使用（可单独开启 / 关闭）</div>`;
     html += `<div class="zk-set-card">` + BUILTIN_ZIKA_TABS.map(t =>
       `<div class="zk-set-row"><span>${t.name}</span><button class="zk-switch${cfg.cats[t.id].on ? ' on' : ''}" data-bcat="${t.id}"></button></div>`
     ).join('') + `</div>`;
-    const total = BUILTIN_ZIKA_TABS.reduce((n, t) => n + cfg.cats[t.id].ratio, 0);
-    html += `<div class="zk-set-note" style="margin-top:2px">分类占比（内置字卡内部按比例分配，四类合计 <span id="zkRatioTotal">${total}%</span>）</div>`;
-    html += `<div class="zk-set-card">` + BUILTIN_ZIKA_TABS.map(t =>
-      `<div class="zk-set-row"><span>${t.name}占比</span><div class="zk-stepper">
-        <button data-bratio="${t.id}" data-d="-5">−</button><b data-bratio-val="${t.id}">${cfg.cats[t.id].ratio}</b><button data-bratio="${t.id}" data-d="5">+</button>
-      </div></div>`
-    ).join('') + `</div>`;
-    html += `<div class="zk-set-note">关掉的分类不会参与回复；「拍一拍」同时控制 Ta 拍你时的动作。</div>`;
+    html += `<div class="zk-set-note">所有启用的内置字卡放在同一个池子里等概率随机，重复文本会自动去重，不再按分类占比加权（避免短分类或重复卡概率偏高）。「拍一拍」同时控制 Ta 拍你时的动作。</div>`;
   }
   return html;
 }
@@ -18978,10 +19223,143 @@ function bindBuiltinZika() {
   });
 }
 
+function showZikaProbSettings() {
+  const st = getSettings();
+  const num = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  const pub = num(st.zikaPoolPublic ?? 56), priv = num(st.zikaPoolPrivate ?? 14), bi = num(st.zikaPoolBuiltin ?? 30);
+  const rangeGroup = (id, label, val, note) => `
+    <div class="set-group">
+      <div class="set-group-head"><span>${label}</span><b id="${id}Val">${val}%</b></div>
+      <input type="range" min="0" max="100" id="${id}" value="${val}" data-suffix="%">
+    </div>` + (note ? `<div class="rp-note" style="text-align:left;margin:-2px 0 8px">${note}</div>` : '');
+  showModal(`
+    <div class="modal-title">聊天概率设置</div>
+    <div class="rp-note" style="text-align:left;margin:-6px 0 10px">统一调整所有聊天触发的概率；修改会立即保存。0% 关闭；写「100%」的项目表示每一轮一定触发。</div>
+    <div class="zk-set-sub">一轮回复的字卡来源（合计 100%）</div>
+    <div class="set-group">
+      <div class="set-group-head"><span>公共自定义字卡</span><b id="zpPubVal">${pub}%</b></div>
+      <input type="range" min="0" max="100" id="zpPub" value="${pub}" data-suffix="%">
+    </div>
+    <div class="set-group">
+      <div class="set-group-head"><span>私人自定义字卡</span><b id="zpPrivVal">${priv}%</b></div>
+      <input type="range" min="0" max="100" id="zpPriv" value="${priv}" data-suffix="%">
+    </div>
+    <div class="set-group">
+      <div class="set-group-head"><span>内置字卡</span><b id="zpBiVal">${bi}%</b></div>
+      <input type="range" min="0" max="100" id="zpBi" value="${bi}" data-suffix="%">
+    </div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 10px">合计 <b id="zpTotal">100%</b>。每个回复气泡按这三项比例选来源，同一轮可以混合公共 / 私人 / 内置；每张卡等概率随机（没有额外加权），重复文本自动去重；同一轮不会重复，也不会紧接着连续发同一句。改一项时另外两项会自动按比例调整，合计始终 100%。若内置开关或「聊天使用」关闭，内置部分会自动分给公共和私人。</div>
+    ${rangeGroup('zpSticker', '表情包概率（每轮）', num(st.stickerRate ?? 25), '每轮判定一次；触发时会穿插在所有可用字卡之间，不限于公共字卡；100% 每轮必带至少一张表情包，0% 不发。')}
+    ${rangeGroup('zpFavReply', '收藏回复概率（每轮）', num(st.favReplyRate ?? 12), '每轮判定一次；100% 每轮必带一条「收藏回复」（需要「收藏夹 → Ta 收藏的」里有内容）。')}
+    ${rangeGroup('zpCharFav', '梦角收藏你的话概率', num(st.charFavRate ?? 10), '你每发一条文字，按此概率被收进「收藏夹 → Ta 收藏的」。')}
+    <div class="zk-set-sub">红包 / 转账（每轮最多触发一次）</div>
+    ${rangeGroup('zpRedpack', '红包概率', num(st.redpackRate ?? 50), '')}
+    ${rangeGroup('zpTransfer', '转账概率', num(st.transferRate ?? 50), '先按红包概率判定，没中再按转账概率判定；两项合计不会超过 100%。')}
+    <div class="zk-set-sub">单独字卡触发</div>
+    ${rangeGroup('zpChakan', '查岗概率', num(st.chakanRate ?? 25), '每次打开私聊按此概率触发；内容来自字卡「查岗」分类。')}
+    ${rangeGroup('zpRoast', '吐槽概率', num(st.roastRate ?? 10), '每次打开聊天按此概率触发；内容来自字卡「TA的吐槽」分类。')}
+    ${rangeGroup('zpMusic', '听歌邀请概率', num(st.musicInviteRate ?? 10), '梦角每轮回复后按此概率邀请你一起听歌（歌单为空时不触发）。')}
+    <div class="zk-set-sub">拉黑 / 好友申请</div>
+    ${rangeGroup('zpThemBlock', '梦角拉黑我的概率', num(st.themBlockRate ?? 3), '打开聊天、正常回复、后台主动消息时按此概率判定（每个梦角 6 小时内最多判定一次）。')}
+    ${rangeGroup('zpBlockAccept', '拉黑后好友申请通过率', num(st.blockAcceptRate ?? 60), '你再次申请好友时按此概率通过。')}
+    <button class="btn-ghost" id="zpClose" style="margin-top:6px">关闭</button>
+  `);
+
+  /* 字卡来源三项：始终保持合计 100% */
+  const pubEl = document.getElementById('zpPub');
+  const privEl = document.getElementById('zpPriv');
+  const biEl = document.getElementById('zpBi');
+  const paintPool = () => {
+    const p = num(pubEl.value), r = num(privEl.value), b = num(biEl.value);
+    document.getElementById('zpPubVal').textContent = p + '%';
+    document.getElementById('zpPrivVal').textContent = r + '%';
+    document.getElementById('zpBiVal').textContent = b + '%';
+    const tot = document.getElementById('zpTotal');
+    if (tot) tot.textContent = '合计 ' + (p + r + b) + '%';
+  };
+  const savePool = (changed) => {
+    const p = num(pubEl.value), r = num(privEl.value), b = num(biEl.value);
+    const v = changed === 'pub' ? p : changed === 'priv' ? r : b;
+    const otherKeys = changed === 'pub' ? ['priv', 'bi'] : changed === 'priv' ? ['pub', 'bi'] : ['pub', 'priv'];
+    const cur = { pub: p, priv: r, bi: b };
+    const o1 = cur[otherKeys[0]], o2 = cur[otherKeys[1]];
+    const rem = Math.max(0, 100 - v);
+    let n1, n2;
+    if (o1 + o2 <= 0) { n1 = Math.floor(rem / 2); n2 = rem - n1; }
+    else { n1 = Math.round(rem * o1 / (o1 + o2)); n1 = Math.max(0, Math.min(rem, n1)); n2 = rem - n1; }
+    const vals = { pub: p, priv: r, bi: b };
+    vals[changed] = v;
+    vals[otherKeys[0]] = n1;
+    vals[otherKeys[1]] = n2;
+    pubEl.value = vals.pub; privEl.value = vals.priv; biEl.value = vals.bi;
+    const s = getSettings();
+    s.zikaPoolPublic = vals.pub;
+    s.zikaPoolPrivate = vals.priv;
+    s.zikaPoolBuiltin = vals.bi;
+    const custom = vals.pub + vals.priv;
+    s.zikaPublicRatio = custom > 0 ? Math.round(vals.pub * 100 / custom) : 80;
+    s.zikaPoolV3 = true;
+    saveSettings(s);
+    try {
+      const cfg = getBuiltinZikaCfg();
+      cfg.scenes.chat.rate = vals.bi;
+      if (vals.bi > 0) { cfg.enabled = true; cfg.scenes.chat.on = true; }
+      saveBuiltinZikaCfg(cfg);
+    } catch (_) {}
+    paintPool();
+  };
+  pubEl.addEventListener('input', () => savePool('pub'));
+  privEl.addEventListener('input', () => savePool('priv'));
+  biEl.addEventListener('input', () => savePool('bi'));
+  paintPool();
+
+  /* 其余单项概率 */
+  [['zpSticker', 'stickerRate'], ['zpFavReply', 'favReplyRate'], ['zpCharFav', 'charFavRate'],
+   ['zpChakan', 'chakanRate'], ['zpRoast', 'roastRate'], ['zpMusic', 'musicInviteRate'],
+   ['zpThemBlock', 'themBlockRate'], ['zpBlockAccept', 'blockAcceptRate']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const v = num(el.value);
+      const s = getSettings();
+      s[key] = v;
+      saveSettings(s);
+      const lab = document.getElementById(id + 'Val');
+      if (lab) lab.textContent = v + '%';
+      if (key === 'themBlockRate' || key === 'blockAcceptRate') { /* no extra UI */ }
+    });
+  });
+
+  /* 红包 / 转账：合计不超过 100%，各自就是实际概率 */
+  const rpEl = document.getElementById('zpRedpack');
+  const trEl = document.getElementById('zpTransfer');
+  const paintMoney = () => {
+    document.getElementById('zpRedpackVal').textContent = num(rpEl.value) + '%';
+    document.getElementById('zpTransferVal').textContent = num(trEl.value) + '%';
+  };
+  const saveMoney = (changed) => {
+    let r = num(rpEl.value), t = num(trEl.value);
+    if (r + t > 100) {
+      if (changed === 'rp') { t = 100 - r; trEl.value = t; }
+      else { r = 100 - t; rpEl.value = r; }
+    }
+    const s = getSettings();
+    s.redpackRate = r;
+    s.transferRate = t;
+    saveSettings(s);
+    paintMoney();
+  };
+  rpEl.addEventListener('input', () => saveMoney('rp'));
+  trEl.addEventListener('input', () => saveMoney('tr'));
+  paintMoney();
+
+  document.getElementById('zpClose').onclick = hideModal;
+}
 function renderZika() {
   clearScrollJump();
   migrateQincheCards();
   appTitle.textContent = '字卡';
+  showSecondAction('<span style="font-size:12px;font-weight:700">概率</span>', showZikaProbSettings);
   appBody.className = 'app-body zika' + (zkSelecting ? ' zk-managing' : (zkMode === 'custom' ? ' zk-jumpable' : ''));
 
   let html = `<div class="zk-mode-tabs">
@@ -18992,7 +19370,6 @@ function renderZika() {
   if (zkMode === 'builtin') {
     zkSelecting = false; zkSelected.clear();
     appAction.style.visibility = 'hidden';
-    hideSecondAction();
     html += builtinZikaHTML();
     appBody.innerHTML = html;
     bindZkModeTabs();
