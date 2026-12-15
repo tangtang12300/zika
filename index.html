@@ -6347,6 +6347,7 @@ const LS = {
   zikaContacts: 'mengnv_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
   zikaFunc: 'mengnv_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
   zikaPack7: 'mengnv_zika_pack7', // 内置字卡包 7 是否已合并
+  zikaBlocked: 'mengnv_zika_blocked', // 已删除字卡句子黑名单（删掉后绝不再发）
   zikaBuiltin: 'mengnv_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
   trace: 'mengnv_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
   music: 'mengnv_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
@@ -6567,9 +6568,37 @@ function builtinCardsOfCategory(cfg, catId) {
   return out;
 }
 function normZikaKey(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
-/* 字卡池去重：同一句话只算一张，避免重复文本让某张卡概率翻倍 */
+/* 已删除字卡的句子黑名单：删掉后无论是内置/公共/私人/收藏回复/服务器旧推送都不再发 */
+function getZikaBlockedList() {
+  try { const v = storeGet(LS.zikaBlocked, []); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+function getZikaBlockedSet() { return new Set(getZikaBlockedList()); }
+function addZikaBlockedTexts(texts) {
+  const cur = new Set(getZikaBlockedList());
+  (texts || []).forEach(t => { const k = normZikaKey(t); if (k) cur.add(k); });
+  storeSet(LS.zikaBlocked, Array.from(cur).slice(-4000));
+}
+function removeZikaBlockedText(text) {
+  const k = normZikaKey(text);
+  if (!k) return;
+  const list = getZikaBlockedList();
+  if (list.indexOf(k) < 0) return;
+  storeSet(LS.zikaBlocked, list.filter(x => x !== k));
+}
+function isZikaTextBlocked(text) {
+  const k = normZikaKey(text);
+  if (!k) return false;
+  const list = getZikaBlockedList();
+  if (!list.length) return false;
+  if (list.indexOf(k) >= 0) return true;
+  /* 卡片带 emoji 前缀时（如「🌙 神秘句子」）去掉前缀也能命中 */
+  const stripped = k.replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '').trim();
+  return !!stripped && stripped !== k && list.indexOf(stripped) >= 0;
+}
+/* 字卡池去重：同一句话只算一张，避免重复文本让某张卡概率翻倍；已删除的句子直接过滤 */
 function dedupeZikaPool(list) {
   const seen = new Set();
+  const blocked = getZikaBlockedSet();
   const out = [];
   (list || []).forEach(item => {
     if (!item) return;
@@ -6578,7 +6607,7 @@ function dedupeZikaPool(list) {
     const text = String(raw || '').trim();
     if (!text) return;
     const key = normZikaKey(text);
-    if (!key || seen.has(key)) return;
+    if (!key || seen.has(key) || blocked.has(key)) return;
     seen.add(key);
     if (isStr) out.push({ id: '', text, emoji: '', key });
     else out.push(Object.assign({}, item, { text, key }));
@@ -7307,12 +7336,27 @@ function getLib(lib) {
   return all[id] || [];
 }
 function saveLib(lib, cats) {
-  if (lib === 'public') { storeSet(LS.zika, cats); return; }
-  if (lib.indexOf('func:') === 0) { saveFuncCats(lib.slice(5), cats); return; }
-  const id = lib.indexOf('contact:') === 0 ? lib.slice(8) : lib;
-  const all = getZikaContacts();
-  all[id] = cats;
-  setZikaContacts(all);
+  if (lib === 'public') { storeSet(LS.zika, cats); }
+  else if (lib.indexOf('func:') === 0) { saveFuncCats(lib.slice(5), cats); }
+  else {
+    const id = lib.indexOf('contact:') === 0 ? lib.slice(8) : lib;
+    const all = getZikaContacts();
+    all[id] = cats;
+    setZikaContacts(all);
+  }
+  /* 用户重新添加/编辑/移入的句子自动从删除黑名单里移除 */
+  try {
+    const cur = getZikaBlockedList();
+    if (cur.length) {
+      const present = new Set();
+      (cats || []).forEach(c => (c.cards || []).forEach(z => {
+        const k = normZikaKey(z.text); if (k) present.add(k);
+        const dk = normZikaKey(cardDisplayText(z)); if (dk) present.add(dk);
+      }));
+      const next = cur.filter(k => !present.has(k));
+      if (next.length !== cur.length) storeSet(LS.zikaBlocked, next);
+    }
+  } catch (_) {}
 }
 function getLibCards(lib) {
   return getLib(lib).filter(c => !c.hidden).reduce((acc, c) => acc.concat(c.cards || []), []);
@@ -9095,7 +9139,7 @@ function schedulePushConfigRefresh() {
     pushConfigTimer = setTimeout(() => {
       pushConfigTimer = null;
       refreshPushConfig();
-    }, 12000);
+    }, 1500);
   } catch (_) {}
 }
 async function fetchPushPending(force) {
@@ -9131,9 +9175,17 @@ async function fetchPushPending(force) {
         if (it[k] !== undefined && it[k] !== null) msg[k] = it[k];
       });
       if (msg.type === 'question') { msg.answer = null; msg.reply = null; }
+      if (msg.from === 'them' && (msg.type === 'text' || msg.type === 'fav') && isZikaTextBlocked(msg.text)) return;
       if (msg.type === 'sticker' && !msg.image) return;
       if (msg.type === 'image' && !msg.image) return;
       if (msg.type === 'text' && !msg.text) return;
+      /* 服务器旧的主动推送：如果这句字卡已经被删掉 / 停用，直接丢弃不显示 */
+      if (it.proactive && msg.type === 'text') {
+        try {
+          const poolKeys = new Set(getAllCardsForContact(it.cid, 'chat').map(z => normZikaKey(z.text)));
+          if (!poolKeys.has(normZikaKey(msg.text))) return;
+        } catch (_) {}
+      }
       if (msg.auto && (msg.type === 'redpack' || msg.type === 'transfer')) {
         commitMoneyEvent(it.cid, msg);
       } else {
@@ -10103,6 +10155,8 @@ function maybeAddMood(msg) {
   return msg;
 }
 function addMsg(id, msg) {
+  /* 已删除字卡：不从对方再发出这句（收藏回复也一起拦截） */
+  if (msg && msg.from === 'them' && (msg.type === 'text' || msg.type === 'fav') && isZikaTextBlocked(msg.text)) return;
   const chats = getChats();
   if (!chats[id]) chats[id] = [];
   if (!msg.id) msg.id = msgId();
@@ -10312,6 +10366,7 @@ function charFavMaybe(cid, msg) {
   if (!msg || msg.type !== 'text') return;
   const t = String(msg.text || '').trim();
   if (t.length < 2 || t.length > 120) return;
+  if (isZikaTextBlocked(t)) return;
   const base = Math.max(0, Math.min(100, Number(getSettings().charFavRate ?? 10)));
   const rate = base;
   if (rate <= 0 || Math.random() * 100 >= rate) return;
@@ -10321,7 +10376,7 @@ function charFavMaybe(cid, msg) {
   saveCharFavs(arr);
 }
 function pickCharFav(cid) {
-  const arr = getCharFavs().filter(x => !cid || x.cid === cid);
+  const arr = getCharFavs().filter(x => (!cid || x.cid === cid) && !isZikaTextBlocked(x.text));
   if (!arr.length) return null;
   arr.sort((a, b) => (a.sentCount || 0) - (b.sentCount || 0) || (a.lastSentAt || 0) - (b.lastSentAt || 0));
   const top = arr.slice(0, Math.max(1, Math.ceil(arr.length / 2)));
@@ -15494,7 +15549,8 @@ async function scheduleServerReply(c, msgs, sec) {
   if (!ps.id || !base) return null;
   const st = getSettings();
   const waitSec = Math.max(1, randomReplyDelay(st));
-  const startAt = Date.now() + sec * 1000 + waitSec * 1000;
+  const clientNow = Date.now();
+  const startAt = clientNow + sec * 1000 + waitSec * 1000;
   let at = startAt;
   const firstDue = startAt;
   const items = [];
@@ -15502,10 +15558,12 @@ async function scheduleServerReply(c, msgs, sec) {
   for (const m of msgs) {
     const gapMs = randomCardGap(st);
     const it = roundMessageToServerItem(m, at);
-    if (it) items.push(it);
-    else {
+    if (it) {
+      it.delayMs = Math.max(0, at - clientNow);
+      items.push(it);
+    } else {
       /* 超大 dataURL 图片之类无法放进推送体积，留在本地按时出现 */
-      localStickers.push({ msg: Object.assign({}, m), at });
+      localStickers.push({ msg: Object.assign({}, m), at, delayMs: Math.max(0, at - clientNow) });
     }
     at += gapMs;
   }
@@ -15516,6 +15574,7 @@ async function scheduleServerReply(c, msgs, sec) {
       type: 'text',
       text: z ? cardDisplayText(z) : '我在呢',
       time: at,
+      delayMs: Math.max(0, at - clientNow),
     });
   }
   if (!items.length && localStickers.length) {
@@ -15525,7 +15584,7 @@ async function scheduleServerReply(c, msgs, sec) {
   try {
     const r = await fetch(base + '/push/reply', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: ps.id, cid: c.id, key, title: c.name, emoji: c.emoji, items }),
+      body: JSON.stringify({ id: ps.id, cid: c.id, key, title: c.name, emoji: c.emoji, now: clientNow, items }),
     });
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
@@ -19262,6 +19321,11 @@ function showZikaProbSettings() {
     <div class="zk-set-sub">拉黑 / 好友申请</div>
     ${rangeGroup('zpThemBlock', '梦角拉黑我的概率', num(st.themBlockRate ?? 3), '打开聊天、正常回复、后台主动消息时按此概率判定（每个梦角 6 小时内最多判定一次）。')}
     ${rangeGroup('zpBlockAccept', '拉黑后好友申请通过率', num(st.blockAcceptRate ?? 60), '你再次申请好友时按此概率通过。')}
+    <div class="zk-set-sub">屏蔽句子</div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">删卡时会自动把该句加入屏蔽名单；以前删过但还会收到的句子，可以在这里手动补加。屏蔽后字卡 / 收藏回复 / 服务器旧消息都不会再发这句。</div>
+    <input class="field" id="zpBlockInput" placeholder="输入不想再收到的句子" maxlength="80">
+    <button class="btn-primary" id="zpBlockAdd" style="margin-top:8px">屏蔽这句话</button>
+    <div id="zpBlockList" style="margin-top:8px"></div>
     <button class="btn-ghost" id="zpClose" style="margin-top:6px">关闭</button>
   `);
 
@@ -19353,6 +19417,41 @@ function showZikaProbSettings() {
   trEl.addEventListener('input', () => saveMoney('tr'));
   paintMoney();
 
+  const paintBlockedList = () => {
+    const box = document.getElementById('zpBlockList');
+    if (!box) return;
+    const list = getZikaBlockedList();
+    box.innerHTML = list.length
+      ? list.map((t, i) => `<div class="set-row" style="padding:6px 0"><span class="set-label" style="flex:1;word-break:break-word;text-align:left">${escHTML(t)}</span><button class="set-mini ghost" data-zpunblock="${i}">移除</button></div>`).join('')
+      : '<div class="rp-note" style="text-align:left;margin:0">还没有屏蔽的句子</div>';
+    box.querySelectorAll('[data-zpunblock]').forEach(b => b.onclick = () => {
+      const list2 = getZikaBlockedList();
+      const idx = +b.dataset.zpunblock;
+      if (list2[idx] === undefined) return;
+      list2.splice(idx, 1);
+      storeSet(LS.zikaBlocked, list2);
+      paintBlockedList();
+    });
+  };
+  paintBlockedList();
+  const zpBlockAdd = document.getElementById('zpBlockAdd');
+  const zpBlockInput = document.getElementById('zpBlockInput');
+  const doBlockAdd = () => {
+    const v = String((zpBlockInput && zpBlockInput.value) || '').trim();
+    if (!v) { showToast('先输入要屏蔽的句子'); return; }
+    addZikaBlockedTexts([v, normZikaKey(v)]);
+    try {
+      const cf = getCharFavs();
+      const next = cf.filter(x => !isZikaTextBlocked(x.text));
+      if (next.length !== cf.length) saveCharFavs(next);
+    } catch (_) {}
+    try { refreshPushConfig(); } catch (_) {}
+    if (zpBlockInput) zpBlockInput.value = '';
+    paintBlockedList();
+    showToast('已屏蔽这句话');
+  };
+  if (zpBlockAdd) zpBlockAdd.onclick = doBlockAdd;
+  if (zpBlockInput) zpBlockInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doBlockAdd(); } });
   document.getElementById('zpClose').onclick = hideModal;
 }
 function renderZika() {
@@ -19631,12 +19730,75 @@ function zkDeleteSelected() {
   if (!zkSelected.size) { showToast('先选择要删除的字卡'); return; }
   const n = zkSelected.size;
   if (!confirm(`确定删除选中的 ${n} 张字卡吗？`)) return;
+  const removedTexts = new Set();
+  const blockTexts = new Set();
   const cats = getLib(zkLib);
-  cats.forEach(c => { c.cards = (c.cards || []).filter(z => !zkSelected.has(z.id)); });
+  cats.forEach(c => (c.cards || []).forEach(z => {
+    if (!zkSelected.has(z.id)) return;
+    const k = normZikaKey(z.text); if (k) { removedTexts.add(k); blockTexts.add(k); }
+    const dk = normZikaKey(cardDisplayText(z)); if (dk) blockTexts.add(dk);
+  }));
+  let extra = 0;
+  /* 当前库里同句的重复卡一起删掉，避免只删了一张、另一张同样的话继续发 */
+  cats.forEach(c => {
+    c.cards = (c.cards || []).filter(z => {
+      if (zkSelected.has(z.id)) return false;
+      if (removedTexts.has(normZikaKey(z.text))) { extra++; return false; }
+      return true;
+    });
+  });
   saveLib(zkLib, cats);
+  /* 自定义字卡（公共 / 私人）跨库同步清理同句，避免换个库还是能发出来 */
+  let builtinOff = 0;
+  if (removedTexts.size && (zkLib === 'public' || zkLib.indexOf('contact:') === 0)) {
+    try {
+      const pub = getZika();
+      let ch = false;
+      pub.forEach(c => {
+        const before = (c.cards || []).length;
+        c.cards = (c.cards || []).filter(z => !removedTexts.has(normZikaKey(z.text)));
+        if (c.cards.length !== before) { extra += before - c.cards.length; ch = true; }
+      });
+      if (ch) storeSet(LS.zika, pub);
+      const all = getZikaContacts();
+      let ch2 = false;
+      Object.keys(all).forEach(cid => {
+        (Array.isArray(all[cid]) ? all[cid] : []).forEach(c => {
+          const before = (c.cards || []).length;
+          c.cards = (c.cards || []).filter(z => !removedTexts.has(normZikaKey(z.text)));
+          if (c.cards.length !== before) { extra += before - c.cards.length; ch2 = true; }
+        });
+      });
+      if (ch2) setZikaContacts(all);
+    } catch (_) {}
+    /* 内置字卡里如果有同一句，自动停用对应卡片，避免删了从内置库里又发出来 */
+    try {
+      const cfg = getBuiltinZikaCfg();
+      ['main', 'kaomoji', 'emoji', 'touch'].forEach(sec => {
+        ((MOCHI_ZIKA_DATA && MOCHI_ZIKA_DATA[sec]) || []).forEach((g, gi) => {
+          (g[1] || []).forEach((t, ci) => {
+            if (!removedTexts.has(normZikaKey(t))) return;
+            const ck = builtinCardKey(sec, gi, ci);
+            if (!cfg.offCards[ck]) { cfg.offCards[ck] = 1; builtinOff++; }
+          });
+        });
+      });
+      if (builtinOff) saveBuiltinZikaCfg(cfg);
+    } catch (_) {}
+  }
+  /* 记录删除黑名单：就算别处（内置/收藏回复/服务器旧队列）还有同一句，也不再发出来 */
+  if (blockTexts.size) {
+    try { addZikaBlockedTexts(Array.from(blockTexts)); } catch (_) {}
+    try {
+      const cf = getCharFavs();
+      const next = cf.filter(x => !blockTexts.has(normZikaKey(x.text)));
+      if (next.length !== cf.length) saveCharFavs(next);
+    } catch (_) {}
+  }
   zkSelected.clear();
   renderZika();
-  showToast(`已删除 ${n} 张字卡`);
+  try { refreshPushConfig(); } catch (_) {}
+  showToast(`已删除 ${n} 张字卡` + (extra ? `，同时清理 ${extra} 张同句重复卡` : '') + (builtinOff ? `，停用内置同句卡 ${builtinOff} 张` : ''));
 }
 
 function zkOtherLibs() {
@@ -20036,6 +20198,14 @@ function zkClearAll() {
   if (!total) { showToast('这个库还没有字卡'); return; }
   if (!confirm(`确定要删除「${zkLibName(zkLib)}」里的全部 ${total} 张字卡吗？分组会保留。`)) return;
   if (!confirm('确定要删除全部字卡吗？此功能不可恢复。')) return;
+  try {
+    const blockedNow = [];
+    cats.forEach(c => (c.cards || []).forEach(z => {
+      const k = normZikaKey(z.text); if (k) blockedNow.push(k);
+      const dk = normZikaKey(cardDisplayText(z)); if (dk) blockedNow.push(dk);
+    }));
+    if (blockedNow.length) addZikaBlockedTexts(blockedNow);
+  } catch (_) {}
   cats.forEach(c => { c.cards = []; });
   saveLib(zkLib, cats);
   zkSelected.clear();
