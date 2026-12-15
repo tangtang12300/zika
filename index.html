@@ -6347,7 +6347,7 @@ const LS = {
   zikaContacts: 'mengnv_zika_contacts', // 私人字卡库 { [contactId]: 分类数组 }
   zikaFunc: 'mengnv_zika_func',  // 功能字卡库 { question:[分类], chakan:[分类], ... }
   zikaPack7: 'mengnv_zika_pack7', // 内置字卡包 7 是否已合并
-  zikaBlocked: 'mengnv_zika_blocked', // 已删除字卡句子黑名单（删掉后绝不再发）
+  zikaBlocked: 'zk_blocked_mengnv_', // 已删除字卡句子黑名单（不用云同步前缀，防止云同步旧数据把它覆盖）
   zikaBuiltin: 'mengnv_zika_builtin', // 内置字卡（Mochi 默认字卡）开关状态
   trace: 'mengnv_trace',         // 寻踪：各梦角当前状态 { byContact:{}, lastContact }
   music: 'mengnv_music',         // 网易云：歌曲列表 / 当前歌曲 / 一起听的梦角
@@ -7785,6 +7785,10 @@ function randomCardGap(st) {
   if (max < min) { const t = min; min = max; max = t; }
   return (min + Math.random() * (max - min)) * 1000;
 }
+/* 聊天回复用：一句一句快速发出，气泡间隔最多约 1.1 秒，不长时间缓冲 */
+function fastReplyGap(st) {
+  return Math.max(350, Math.min(1100, randomCardGap(st)));
+}
 
 /* =========================================================
    主页
@@ -9142,6 +9146,7 @@ function schedulePushConfigRefresh() {
     }, 1500);
   } catch (_) {}
 }
+let pushDripTimer = null;
 async function fetchPushPending(force) {
   const ps = getPushState();
   if (!ps.enabled || !ps.id) return;
@@ -9150,6 +9155,7 @@ async function fetchPushPending(force) {
   if (pushPollBusy) return;
   pushPollBusy = true;
   pushLastPoll = now;
+  let more = false;
   try {
     const base = pushServerBase();
     if (!base) return;
@@ -9157,12 +9163,16 @@ async function fetchPushPending(force) {
     const j = await res.json().catch(() => ({}));
     const items = (j && j.items) || [];
     if (!items.length) return;
-    const added = [];
-    items.forEach(it => {
-      if (!it || !it.cid || !it.text) return;
-      if (!getContacts().some(c => c.id === it.cid)) return;
+    const ackIds = [];
+    let addedOne = false;
+    for (const it of items) {
+      if (!it || !it.id) continue;
+      /* 已经显示过一条了：剩下的留在服务器下次拉，保证一条一条出现 */
+      if (addedOne) { more = true; break; }
+      if (!it.cid || !it.text) { ackIds.push(it.id); continue; }
+      if (!getContacts().some(c => c.id === it.cid)) { ackIds.push(it.id); continue; }
       const arr = getChats()[it.cid] || [];
-      if (arr.some(m => m.pushId === it.id)) return;
+      if (arr.some(m => m.pushId === it.id)) { ackIds.push(it.id); continue; }
       const msg = {
         from: 'them',
         type: it.type || 'text',
@@ -9175,15 +9185,15 @@ async function fetchPushPending(force) {
         if (it[k] !== undefined && it[k] !== null) msg[k] = it[k];
       });
       if (msg.type === 'question') { msg.answer = null; msg.reply = null; }
-      if (msg.from === 'them' && (msg.type === 'text' || msg.type === 'fav') && isZikaTextBlocked(msg.text)) return;
-      if (msg.type === 'sticker' && !msg.image) return;
-      if (msg.type === 'image' && !msg.image) return;
-      if (msg.type === 'text' && !msg.text) return;
+      if (msg.from === 'them' && (msg.type === 'text' || msg.type === 'fav') && isZikaTextBlocked(msg.text)) { ackIds.push(it.id); continue; }
+      if (msg.type === 'sticker' && !msg.image) { ackIds.push(it.id); continue; }
+      if (msg.type === 'image' && !msg.image) { ackIds.push(it.id); continue; }
+      if (msg.type === 'text' && !msg.text) { ackIds.push(it.id); continue; }
       /* 服务器旧的主动推送：如果这句字卡已经被删掉 / 停用，直接丢弃不显示 */
       if (it.proactive && msg.type === 'text') {
         try {
           const poolKeys = new Set(getAllCardsForContact(it.cid, 'chat').map(z => normZikaKey(z.text)));
-          if (!poolKeys.has(normZikaKey(msg.text))) return;
+          if (!poolKeys.has(normZikaKey(msg.text))) { ackIds.push(it.id); continue; }
         } catch (_) {}
       }
       if (msg.auto && (msg.type === 'redpack' || msg.type === 'transfer')) {
@@ -9217,17 +9227,26 @@ async function fetchPushPending(force) {
         typingName = null;
       }
       if (serverReplyKeys[it.cid]) delete serverReplyKeys[it.cid];
-      added.push(it.id);
-    });
-    if (added.length) {
+      ackIds.push(it.id);
+      addedOne = true;
+    }
+    if (ackIds.length) {
       try {
         await fetch(base + '/push/ack', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: ps.id, ids: items.map(x => x.id) }),
+          body: JSON.stringify({ id: ps.id, ids: ackIds }),
         });
       } catch (_) {}
+    }
+    if (addedOne) {
       if (currentApp === '通信' && comState.view === 'chat') renderChat();
       else if (isWechatChatListActive()) renderComList();
+    }
+    if (more) {
+      if (pushDripTimer) clearTimeout(pushDripTimer);
+      let dripGap = 650;
+      try { dripGap = Math.max(350, randomCardGap(getSettings())); } catch (_) {}
+      pushDripTimer = setTimeout(() => { pushDripTimer = null; fetchPushPending(true); }, dripGap);
     }
   } catch (_) {}
   finally { pushPollBusy = false; }
@@ -15365,16 +15384,7 @@ function buildReplies(contactId, count, mode) {
   const out = [];
   /* 1) 字卡：每个气泡独立按「公共 / 私人 / 内置」比例加权，每张卡等概率，不放回、避开最近说过的 */
   for (let i = 0; i < n; i++) {
-    const multi = drawMultiCardFromPicker(picker, used);
-    if (multi && multi.length) {
-      const line = multiCardLine(multi);
-      out.push({
-        from: 'them', type: 'text', text: line, time: Date.now(),
-        zikaKey: multi[0].key, zikaKeys: multi.map(c => c.key),
-      });
-      noteZikaLastText(contactId, line, multi.map(c => c.key));
-      continue;
-    }
+    /* 一句一句回复：每个气泡只发一张字卡，不再把多张字卡拼在一起 */
     const card = picker.pick(used);
     if (card) {
       const line = cardDisplayText(card);
@@ -15548,7 +15558,7 @@ async function scheduleServerReply(c, msgs, sec) {
   const base = pushServerBase();
   if (!ps.id || !base) return null;
   const st = getSettings();
-  const waitSec = Math.max(1, randomReplyDelay(st));
+  const waitSec = Math.max(0, randomReplyDelay(st));
   const clientNow = Date.now();
   const startAt = clientNow + sec * 1000 + waitSec * 1000;
   let at = startAt;
@@ -15615,6 +15625,17 @@ function scheduleLocalStickerReplies(cid, list) {
     arr.push(tid);
   });
   serverStickerTimers[cid] = arr;
+}
+let replyFastPollTimer = null;
+function startReplyFastPolling(lastTime) {
+  if (replyFastPollTimer) { clearTimeout(replyFastPollTimer); replyFastPollTimer = null; }
+  const endAt = Math.max(Date.now() + 2500, Number(lastTime || 0) + 3000);
+  const tick = () => {
+    if (Date.now() > endAt) { replyFastPollTimer = null; fetchPushPending(true); return; }
+    try { fetchPushPending(true); } catch (_) {}
+    replyFastPollTimer = setTimeout(tick, 350);
+  };
+  tick();
 }
 function schedulePushRoundLocalExtras(cid, lastTime) {
   const st = getSettings();
@@ -15687,11 +15708,12 @@ async function scheduleRoundReply(c) {
         }
         scheduleLocalStickerReplies(c.id, planned.localStickers || []);
         schedulePushRoundLocalExtras(c.id, lastTime);
+        startReplyFastPolling(lastTime);
         return;
       }
     }
   }
-  if (getBgState().enabled) setBgPending(c.id, !!c.isGroup, Date.now() + sec * 1000);
+  if (getBgState().enabled) setBgPending(c.id, !!c.isGroup, Date.now() + sec * 1000 + 400);
   roundReplyTimer = setTimeout(() => {
     roundReplyTimer = null;
     if (c.isGroup) autoReplyGroup(c.id); else autoReply(c.id);
@@ -15753,9 +15775,10 @@ function autoReply(id, toCall) {
   const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === id;
   const st = getSettings();
   const noReply = st.readNoReply && (Math.random() * 100 < st.readNoReplyRate);
-  const waitSec = randomReplyDelay(st);   // 区间内随机
+  const waitSec = randomReplyDelay(st);   // 按用户设置的回复延迟
   const replyN = randomReplyCount(st);    // 区间内随机
-  if (!toCall && getBgState().enabled) setBgPending(id, false, Date.now() + waitSec * 1000);
+  /* 兜底 pending 先设到等待时间之后很远；真正开始发消息后会改成本轮结束 +10 秒，避免后台 tick 在回复过程中重复触发 */
+  if (!toCall && getBgState().enabled) setBgPending(id, false, Date.now() + waitSec * 1000 + 5 * 60 * 1000);
 
   setTimeout(() => {
    try {
@@ -15795,6 +15818,7 @@ function autoReply(id, toCall) {
       const next = msgs[idx + 1];
       delay += next ? randomCardGap(st) : 0;
     });
+    if (!toCall && getBgState().enabled) setBgPending(id, false, Date.now() + delay + 10000);
     setTimeout(() => {
       typingId = null; typingName = null;
       clearBgPending(id);
@@ -15915,7 +15939,7 @@ function autoReplyGroup(gid) {
   const noReply = st.readNoReply && (Math.random() * 100 < st.readNoReplyRate);
   const waitSec = randomReplyDelay(st);
   const replyN = randomReplyCount(st);
-  if (getBgState().enabled) setBgPending(gid, true, Date.now() + waitSec * 1000);
+  if (getBgState().enabled) setBgPending(gid, true, Date.now() + waitSec * 1000 + 5 * 60 * 1000);
 
   setTimeout(() => {
     markRead(gid);
@@ -15960,6 +15984,7 @@ function autoReplyGroup(gid) {
       const next = seq[i + 1];
       delay += (next && next.cardGap) ? randomCardGap(st) : (900 + Math.random() * 600);
     });
+    if (getBgState().enabled) setBgPending(gid, true, Date.now() + delay + 10000);
     setTimeout(() => {
       typingId = null; typingName = null;
       clearBgPending(gid);
@@ -19446,6 +19471,7 @@ function showZikaProbSettings() {
       if (next.length !== cf.length) saveCharFavs(next);
     } catch (_) {}
     try { refreshPushConfig(); } catch (_) {}
+    try { flushCloudSyncSoon(); } catch (_) {}
     if (zpBlockInput) zpBlockInput.value = '';
     paintBlockedList();
     showToast('已屏蔽这句话');
@@ -19798,6 +19824,7 @@ function zkDeleteSelected() {
   zkSelected.clear();
   renderZika();
   try { refreshPushConfig(); } catch (_) {}
+  try { flushCloudSyncSoon(); } catch (_) {}
   showToast(`已删除 ${n} 张字卡` + (extra ? `，同时清理 ${extra} 张同句重复卡` : '') + (builtinOff ? `，停用内置同句卡 ${builtinOff} 张` : ''));
 }
 
@@ -42615,7 +42642,15 @@ function scheduleAutoSync() {
     const cfg = getSyncCfg();
     if (!cfg.auto || !cfg.server || !cfg.code) return;
     if (syncTimer) clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { syncTimer = null; syncUpload(false); }, 8000);
+    syncTimer = setTimeout(() => { syncTimer = null; syncUpload(false); }, 1500);
+  } catch (_) {}
+}
+function flushCloudSyncSoon() {
+  try {
+    const cfg = getSyncCfg();
+    if (!cfg.auto || !cfg.server || !cfg.code) return;
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    syncTimer = setTimeout(() => { syncTimer = null; syncUpload(false); }, 300);
   } catch (_) {}
 }
 async function syncUpload(manual) {
