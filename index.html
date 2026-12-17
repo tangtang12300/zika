@@ -7690,8 +7690,10 @@ const DEFAULT_SETTINGS = {
   momentCardMax: 3,        // 评论/回复最多字卡数
   momentPostCardMin: 1,    // 发朋友圈最少字卡数
   momentPostCardMax: 3,    // 发朋友圈最多字卡数
-  momentSticker: false,    // 是否使用表情包
-  momentStickerRate: 30,   // 使用表情包概率
+  momentPostMedia: true,   // 发朋友圈是否使用图片/表情包
+  momentPostMediaRate: 30, // 发朋友圈使用图片/表情包概率
+  momentSticker: false,    // 评论区是否使用表情包
+  momentStickerRate: 30,   // 评论区使用表情包概率
   momentReplyAgain: true,  // 梦角是否再次回复
   momentReplyRate: 100,    // 再次回复概率（保留字段，不再限制）
   letterCardMin: 2,        // 回信最少字卡
@@ -7713,8 +7715,13 @@ const DEFAULT_SETTINGS = {
   themTrMin: 520,          // 梦角转账最少金额
   themTrMax: 52000,        // 梦角转账最多金额
   statusPool: [],          // 自定义梦角状态池；空则用内置
+  statusAutoEnabled: true, // 是否自动随机变化梦角状态
   statusMinMin: 30,        // 状态切换最短间隔（分钟）
   statusMaxMin: 90,        // 状态切换最长间隔（分钟）
+  decoAutoEnabled: true,   // 是否自动随机变化小装饰
+  decoMinMin: 30,          // 小装饰切换最短间隔（分钟）
+  decoMaxMin: 90,          // 小装饰切换最长间隔（分钟）
+  decoPool: null,          // 自定义小装饰池；null 使用初始 CONTACT_DECOS
   uiScale: 1,              // 界面 / 字体缩放
   fontCss: '',             // 字体自定义 CSS
   momentBgOpacity: 35,     // 朋友圈整页背景显示程度 0~100
@@ -7741,8 +7748,13 @@ function getSettings() {
     s.kbAdjustV2 = true;
     try { localStorage.setItem(LS.settings, JSON.stringify(s)); } catch (_) {}
   }
-  s.statusMinMin = Math.max(5, Math.min(240, Number(s.statusMinMin) || 30));
-  s.statusMaxMin = Math.max(s.statusMinMin, Math.min(480, Number(s.statusMaxMin) || 90));
+  s.statusAutoEnabled = s.statusAutoEnabled !== false;
+  s.decoAutoEnabled = s.decoAutoEnabled !== false;
+  s.statusMinMin = Math.max(1, Math.min(1440, Number(s.statusMinMin) || 30));
+  s.statusMaxMin = Math.max(s.statusMinMin, Math.min(1440, Number(s.statusMaxMin) || 90));
+  s.decoMinMin = Math.max(1, Math.min(1440, Number(s.decoMinMin) || 30));
+  s.decoMaxMin = Math.max(s.decoMinMin, Math.min(1440, Number(s.decoMaxMin) || 90));
+  if (s.decoPool !== null && !Array.isArray(s.decoPool)) s.decoPool = null;
   // 兼容旧版「一个视频概率」：拆成独立的语音/视频概率，保持原先约 18% 的总来电率
   if (saved.voiceCallRate === undefined) {
     const oldVideo = (typeof saved.videoCallRate === 'number') ? saved.videoCallRate : 30;
@@ -8842,24 +8854,52 @@ function autoStatusPool(cur) {
   const pool = all.filter(x => x !== cur);
   return pool.length ? pool : all;
 }
+function getDecoPool() {
+  const st = getSettings();
+  if (Array.isArray(st.decoPool)) return st.decoPool.map(x => String(x || '').trim()).filter(Boolean);
+  return CONTACT_DECOS.slice();
+}
 function statusNextDelay() {
   const st = getSettings();
-  const min = Math.max(5, Math.min(240, Number(st.statusMinMin ?? 30)));
-  const max = Math.max(min, Math.min(480, Number(st.statusMaxMin ?? 90)));
+  const min = Math.max(1, Math.min(1440, Number(st.statusMinMin ?? 30)));
+  const max = Math.max(min, Math.min(1440, Number(st.statusMaxMin ?? 90)));
+  return (min + Math.random() * (max - min)) * 60000;
+}
+function decoNextDelay() {
+  const st = getSettings();
+  const min = Math.max(1, Math.min(1440, Number(st.decoMinMin ?? 30)));
+  const max = Math.max(min, Math.min(1440, Number(st.decoMaxMin ?? 90)));
   return (min + Math.random() * (max - min)) * 60000;
 }
 function tickContactStatuses() {
   const cs = getContacts();
   if (!cs.length) return;
+  const st = getSettings();
   const now = Date.now();
   let changed = false;
+  const statusOn = st.statusAutoEnabled !== false;
+  const decoOn = st.decoAutoEnabled !== false;
+  const dpool = getDecoPool();
   cs.forEach(c => {
-    if (!c.status) { c.status = '在线'; c.statusNext = now + statusNextDelay(); changed = true; return; }
-    if (!c.statusNext || now >= c.statusNext) {
-      const pool = autoStatusPool(c.status);
-      c.status = pool[Math.floor(Math.random() * pool.length)];
-      c.statusNext = now + statusNextDelay();
-      changed = true;
+    if (statusOn) {
+      if (!c.status) { c.status = '在线'; c.statusNext = now + statusNextDelay(); changed = true; }
+      else if (!c.statusNext || now >= c.statusNext) {
+        const pool = autoStatusPool(c.status);
+        c.status = pool[Math.floor(Math.random() * pool.length)];
+        c.statusNext = now + statusNextDelay();
+        changed = true;
+      }
+    } else if (!c.status) { c.status = '在线'; changed = true; }
+    if (decoOn && dpool.length) {
+      if (!c.decoNext) { c.decoNext = now + decoNextDelay(); changed = true; }
+      else if (now >= c.decoNext) {
+        const cur = c.deco || '';
+        const cands = dpool.filter(x => x !== cur);
+        const pool = cands.length ? cands : dpool;
+        c.deco = pool[Math.floor(Math.random() * pool.length)];
+        c.decoNext = now + decoNextDelay();
+        changed = true;
+      }
     }
   });
   if (changed) storeSet(LS.contacts, cs);
@@ -8867,6 +8907,8 @@ function tickContactStatuses() {
   if (cc && !cc.isGroup) {
     const chip = document.getElementById('chatStatusChip');
     if (chip) chip.textContent = contactStatus(cc);
+    const decoEl = document.getElementById('chatDeco');
+    if (decoEl) decoEl.textContent = cc.deco || '';
     const wsub = document.querySelector('#dreamWidget .duo-top .sub');
     const w = getWidgetState();
     if (wsub && w.currentId === cc.id) wsub.textContent = contactStatus(cc) + ' · 只对你可见';
@@ -9260,10 +9302,16 @@ async function fetchPushPending(force) {
       } catch (_) {}
       /* 服务器回复已经到了，说明对方看过了：把「我」的消息标成已读 */
       try { markRead(it.cid); } catch (_) {}
-      if (typingId === it.cid) {
+      /* 一轮多条的间隔里保持等待动画：还有下一条就继续显示，最后一条到了才收掉 */
+      const rsBefore = replyTypingState[it.cid];
+      const inThisChat = currentApp === '通信' && comState.view === 'chat' && comState.contactId === it.cid;
+      if (rsBefore && rsBefore.remaining > 1) {
+        if (inThisChat) { typingId = it.cid; typingName = null; }
+      } else if (typingId === it.cid) {
         typingId = null;
         typingName = null;
       }
+      onReplyItemShown(it.cid);
       if (serverReplyKeys[it.cid]) delete serverReplyKeys[it.cid];
       ackIds.push(it.id);
       addedOne = true;
@@ -9290,6 +9338,7 @@ async function fetchPushPending(force) {
   finally { pushPollBusy = false; }
 }
 function showIncomingBanner(cid, title, text, action) {
+  if (typeof chatUserBusy === 'function' && chatUserBusy()) return;
   const phone = document.querySelector('.phone') || document.body;
   let el = document.getElementById('incomingBanner');
   if (!el) {
@@ -9389,8 +9438,25 @@ function openTaskResult(kind, view) {
   }
   if (kind === 'aiStores' || kind === 'aiMenu') { if (currentApp !== '美团') openApp('美团'); return; }
 }
+function chatUserBusy() {
+  try {
+    if (document.getElementById('modalMask') && document.getElementById('modalMask').classList.contains('show')) return true;
+    if (document.getElementById('sheetMask') && document.getElementById('sheetMask').classList.contains('show')) return true;
+    if (document.getElementById('msgMenuMask') && document.getElementById('msgMenuMask').classList.contains('show')) return true;
+    if (document.getElementById('phoneCheckPage')) return true;
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;
+    const p = document.getElementById('chatPanel');
+    if (p && !p.classList.contains('hidden')) return true;
+    const chk = document.getElementById('phoneCheckInput');
+    if (chk) return true;
+  } catch (_) {}
+  return false;
+}
 function maybeNotifyIncoming(cid, msg) {
   if (!msg || msg.from !== 'them' || msg.type === 'system') return;
+  /* 用户正在打字 / 选功能 / 看弹窗时不要弹横幅打断 */
+  if (chatUserBusy()) return;
   if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid && !document.hidden) return;
   const c = getContacts().find(x => x.id === cid);
   const g = !c ? getGroups().find(x => x.id === cid) : null;
@@ -9543,7 +9609,7 @@ function bgCatchUp() {
         const list = getMoments();
         const p = {
           id: momentId(), authorId: c.id, authorName: c.name, authorEmoji: c.emoji,
-          text: momentPostText(c.id), images: [],
+          text: momentPostText(c.id), images: momentPostImages(c.id),
           time: now - Math.min(away, 30 * 60 * 1000),
           likes: [], comments: [], edited: false,
         };
@@ -14342,6 +14408,9 @@ function renderChat() {
   const prevNearBottom = prevMsgsEl ? (prevMsgsEl.scrollHeight - prevMsgsEl.scrollTop - prevMsgsEl.clientHeight < 90) : true;
   const prevScrollTop = prevMsgsEl ? prevMsgsEl.scrollTop : 0;
   const prevInput = document.getElementById('ciText');
+  const prevPanelEl = document.getElementById('chatPanel');
+  const wasPanelOpen = !!(prevPanelEl && !prevPanelEl.classList.contains('hidden'));
+  const prevPanelScrollLeft = prevPanelEl ? prevPanelEl.scrollLeft : 0;
   const prevStickerGrid = document.getElementById('csGrid');
   const prevStickerScroll = prevStickerGrid ? prevStickerGrid.scrollTop : 0;
   const draftCid = (comState && comState.contactId) || '';
@@ -14368,14 +14437,14 @@ function renderChat() {
   /* 不用只依赖 scroll 事件：渲染这一刻列表明显不在底部，就按「正在看历史」处理 */
   const prevGap = prevMsgsEl ? (prevMsgsEl.scrollHeight - prevMsgsEl.scrollTop - prevMsgsEl.clientHeight) : 0;
   const wasReading = !switchedChat && (chatReading || prevGap > 120);
-  /* 用户正在输入时，保留原输入框 DOM，避免重建导致键盘收起 */
-  const preserveInput = !!(prevInput && draftFocus && !switchedChat);
+  /* 只要还是同一个聊天，就始终保留原输入框 DOM：不清草稿、不抢焦点、不打断弹窗/加号面板选择 */
+  const preserveInput = !!(prevInput && !switchedChat);
   if (typingId === c.id) {
     appTitle.classList.remove('chat-title');
     appTitle.textContent = typingName ? typingName + '正在输入中…' : '对方正在输入中…';
   } else {
     appTitle.classList.add('chat-title');
-    appTitle.innerHTML = `<span class="chat-name">${escHTML(c.name)}</span>${c.isGroup ? '' : `<span class="chat-status-chip" id="chatStatusChip">${escHTML(contactStatus(c))}</span>${c.deco ? `<span class="chat-deco">${escHTML(c.deco)}</span>` : ''}`}`;
+    appTitle.innerHTML = `<span class="chat-name">${escHTML(c.name)}</span>${c.isGroup ? '' : `<span class="chat-status-chip" id="chatStatusChip">${escHTML(contactStatus(c))}</span><span class="chat-deco" id="chatDeco">${escHTML(c.deco || '')}</span>`}`;
   }
   const statusChip = document.getElementById('chatStatusChip');
   if (statusChip) statusChip.title = '状态由系统自动变化';
@@ -14432,7 +14501,7 @@ function renderChat() {
       ${typingId === c.id ? typingRowHTML() : ''}
     </div>
     ${quoteBar}
-    <div class="chat-panel hidden" id="chatPanel">
+    <div class="chat-panel${wasPanelOpen ? '' : ' hidden'}" id="chatPanel">
       <button class="p-btn rp" data-act="redpack"><span class="p-icon">${CHAT_PANEL_ICONS.rp}</span>红包</button>
       <button class="p-btn tr" data-act="transfer"><span class="p-icon">${CHAT_PANEL_ICONS.tr}</span>转账</button>
       ${c.isGroup ? `<button class="p-btn call" data-act="groupCall"><span class="p-icon">${CHAT_PANEL_ICONS.call}</span>群通话</button>`
@@ -14501,6 +14570,8 @@ function renderChat() {
   /* 聊天页外层不允许有滚动偏移，否则输入栏会被一起带着走 */
   appBody.scrollTop = 0;
   try { pinChatBodyScroll(); } catch (_) {}
+  const newPanelEl = document.getElementById('chatPanel');
+  if (newPanelEl) newPanelEl.scrollLeft = prevPanelScrollLeft;
 
   const msgsEl = document.getElementById('chatMsgs');
   if (multiMode) {
@@ -14750,7 +14821,8 @@ function renderChat() {
   }
 
   const input = document.getElementById('ciText');
-  input.value = draftText;
+  if (!input.value && draftText) input.value = draftText;
+  if (!preserveInput) input.value = draftText;
   chatDraftMap[c.id] = draftText;
   const bindInputOnce = (key, type, fn, opts) => {
     const dk = 'mn_' + key;
@@ -14777,12 +14849,14 @@ function renderChat() {
   };
   bindInputOnce('grow', 'input', growInput);
   growInput();
-  /* 键盘开着的时候收到消息，继续保持焦点，键盘不会掉下去 */
+  /* 键盘开着的时候收到消息，继续保持焦点；焦点在弹窗/别处时不要抢回来 */
   if (preserveInput) {
-    try {
-      input.focus({ preventScroll: true });
-      if (typeof draftStart === 'number' && typeof draftEnd === 'number') input.setSelectionRange(draftStart, draftEnd);
-    } catch (_) {}
+    if (draftFocus) {
+      try {
+        input.focus({ preventScroll: true });
+        if (typeof draftStart === 'number' && typeof draftEnd === 'number') input.setSelectionRange(draftStart, draftEnd);
+      } catch (_) {}
+    }
   } else if (draftFocus && draftKbOpen && !switchedChat && chatKeyboardLooksOpen(draftKbOpen)) {
     try {
       input.focus({ preventScroll: true });
@@ -15649,6 +15723,25 @@ function themSendMoneyEvent(cid) {
 }
 
 const serverReplyKeys = {};
+const replyTypingState = {};   // cid -> { token, remaining, timer } 一轮回复剩余待显示的条数
+function clearReplyTypingState(cid) {
+  const rs = replyTypingState[cid];
+  if (!rs) return;
+  if (rs.timer) clearTimeout(rs.timer);
+  delete replyTypingState[cid];
+}
+function onReplyItemShown(cid) {
+  const rs = replyTypingState[cid];
+  if (!rs) return false;
+  rs.remaining = Math.max(0, rs.remaining - 1);
+  if (rs.remaining <= 0) {
+    if (rs.timer) clearTimeout(rs.timer);
+    delete replyTypingState[cid];
+    if (typingId === cid) { typingId = null; typingName = null; }
+    return true;
+  }
+  return false;
+}
 const serverStickerTimers = {};
 function clearServerStickerTimers(cid) {
   const arr = serverStickerTimers[cid];
@@ -15756,7 +15849,7 @@ async function scheduleServerReply(c, msgs, sec) {
     });
   }
   if (!items.length && localStickers.length) {
-    return { key: '', due: firstDue, localStickers, lastTime: at, noServer: true };
+    return { key: '', due: firstDue, localStickers, lastTime: at, noServer: true, itemCount: 0 };
   }
   const key = 'sr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   try {
@@ -15766,7 +15859,7 @@ async function scheduleServerReply(c, msgs, sec) {
     });
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) throw new Error((j && j.message) || 'schedule failed');
-    return { key, due: firstDue, localStickers, lastTime: at };
+    return { key, due: firstDue, localStickers, lastTime: at, itemCount: items.length };
   } catch (_) {
     return null;
   }
@@ -15783,10 +15876,14 @@ function scheduleLocalStickerReplies(cid, list) {
       if (!getContacts().some(x => x.id === cid)) return;
       const msg = item.msg ? Object.assign({}, item.msg) : { from: 'them', type: item.type || 'sticker', image: item.image, time: Date.now() };
       msg.time = Date.now();
+      const rsBefore = replyTypingState[cid];
+      if (rsBefore && rsBefore.remaining > 1) {
+        if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) { typingId = cid; typingName = null; }
+      } else if (typingId === cid) { typingId = null; typingName = null; }
+      onReplyItemShown(cid);
       if (msg.type === 'redpack' || msg.type === 'transfer') commitMoneyEvent(cid, msg);
       else addMsg(cid, msg);
       try { markRead(cid); } catch (_) {}
-      if (typingId === cid) { typingId = null; typingName = null; }
       if (currentApp === '通信' && comState.view === 'chat' && comState.contactId === cid) renderChat();
       else if (isWechatChatListActive()) renderComList();
     }, wait);
@@ -15825,6 +15922,7 @@ async function scheduleRoundReply(c) {
   if (!c) return;
   if (roundReplyTimer) { clearTimeout(roundReplyTimer); roundReplyTimer = null; }
   clearServerStickerTimers(c.id);
+  clearReplyTypingState(c.id);
   if (typingId === c.id) { typingId = null; typingName = null; }
   const st = getSettings();
   const sec = Math.max(1, Math.min(30, Number(st.roundGapSec) || 3));
@@ -15850,30 +15948,31 @@ async function scheduleRoundReply(c) {
         const firstDue = planned.due || Date.now();
         const lastTime = Math.max(firstDue, planned.lastTime || firstDue);
         const inChat = () => currentApp === '通信' && comState.view === 'chat' && comState.contactId === c.id;
+        /* 记录这一轮一共还有几条回复没出现：每来一条都保持“正在输入”等待动画，直到最后一条出现 */
+        const typingToken = 'rt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        const totalExpected = Math.max(1, Number(planned.itemCount || 0) + ((planned.localStickers || []).length));
+        const fallbackTimer = setTimeout(() => {
+          const rs = replyTypingState[c.id];
+          if (!rs || rs.token !== typingToken) return;
+          delete replyTypingState[c.id];
+          if (typingId === c.id) {
+            typingId = null;
+            typingName = null;
+            if (inChat()) renderChat();
+          }
+        }, Math.max(0, lastTime - Date.now()) + 5000);
+        replyTypingState[c.id] = { token: typingToken, remaining: totalExpected, timer: fallbackTimer };
         armTypingIndicator(c.id);
         if (planned.key) {
           serverReplyKeys[c.id] = planned.key;
           setTimeout(() => {
-            if (serverReplyKeys[c.id] !== planned.key) return;
+            const rs = replyTypingState[c.id];
+            if (!rs || rs.token !== typingToken) return;
             if (!inChat() || typingId) return;
             typingId = c.id;
             typingName = null;
             paintChatTypingTitle();
           }, Math.max(0, firstDue - Date.now() - 2200));
-          setTimeout(() => {
-            if (serverReplyKeys[c.id] !== planned.key) return;
-            if (typingId !== c.id) return;
-            typingId = null;
-            typingName = null;
-            if (inChat()) renderChat();
-          }, Math.max(0, lastTime - Date.now()) + 3000);
-        } else {
-          setTimeout(() => {
-            if (typingId !== c.id) return;
-            typingId = null;
-            typingName = null;
-            if (inChat()) renderChat();
-          }, Math.max(0, lastTime - Date.now()) + 2500);
         }
         scheduleLocalStickerReplies(c.id, planned.localStickers || []);
         schedulePushRoundLocalExtras(c.id, lastTime);
@@ -17631,28 +17730,71 @@ function showContactStatusSettings() {
   const id = c.id;
   const paint = () => {
     const cc = getContacts().find(x => x.id === id) || c;
+    const st = getSettings();
+    const decoPool = getDecoPool();
     showModal(`<div class="modal-title">梦角状态与装饰</div>
-      <div class="rp-note" style="text-align:left;margin:-4px 0 10px">状态会由系统自动变化，不需要手动切换</div>
+      <div class="rp-note" style="text-align:left;margin:-4px 0 10px">状态和小装饰可以分别开启/关闭自动随机变化，切换间隔也分开设置。</div>
       <div class="set-group-head"><span>当前状态</span><b>${escHTML(contactStatus(cc))}</b></div>
-      <div class="set-group-head"><span>小装饰</span><b>${cc.deco ? escHTML(cc.deco) : '无'}</b></div>
+      <div class="set-group-head"><span>当前小装饰</span><b>${cc.deco ? escHTML(cc.deco) : '无'}</b></div>
+
+      <div class="set-row">
+        <span class="set-label">自动切换梦角状态</span>
+        <span class="switch${st.statusAutoEnabled !== false ? ' on' : ''}" id="statusAutoSwitch"><i></i></span>
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-4px 0 6px">打开后梦角状态会按下面间隔随机变化；关闭后保持当前状态</div>
+      <div class="set-row">
+        <span class="set-label">状态切换间隔（分钟）</span>
+        <input class="set-input num" type="number" inputmode="numeric" min="1" max="1440" id="statusMinMin" value="${st.statusMinMin ?? 30}">
+        <span style="font-size:10px;color:#93a3b5">~</span>
+        <input class="set-input num" type="number" inputmode="numeric" min="1" max="1440" id="statusMaxMin" value="${st.statusMaxMin ?? 90}">
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 6px">状态池（一行一个）</div>
+      <textarea class="set-input" id="statusPoolArea" style="width:100%;max-width:100%;height:86px;text-align:left;padding:8px 10px;line-height:1.7;resize:none">${escHTML(getStatusPool().join('\n'))}</textarea>
+
+      <div class="set-row" style="margin-top:10px">
+        <span class="set-label">自动切换小装饰</span>
+        <span class="switch${st.decoAutoEnabled !== false ? ' on' : ''}" id="decoAutoSwitch"><i></i></span>
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-4px 0 6px">打开后小装饰会按下面间隔随机变化；关闭后不会自动变化</div>
+      <div class="set-row">
+        <span class="set-label">小装饰切换间隔（分钟）</span>
+        <input class="set-input num" type="number" inputmode="numeric" min="1" max="1440" id="decoMinMin" value="${st.decoMinMin ?? 30}">
+        <span style="font-size:10px;color:#93a3b5">~</span>
+        <input class="set-input num" type="number" inputmode="numeric" min="1" max="1440" id="decoMaxMin" value="${st.decoMaxMin ?? 90}">
+      </div>
+      <div class="rp-note" style="text-align:left;margin:-2px 0 6px">小装饰池（一行一个 emoji / 文字，初始表情也可以随意增删改）</div>
+      <textarea class="set-input" id="decoPoolArea" style="width:100%;max-width:100%;height:86px;text-align:left;padding:8px 10px;line-height:1.7;resize:none">${escHTML(decoPool.join('\n'))}</textarea>
+
+      <div class="rp-note" style="text-align:left;margin:10px 0 4px">手动选择当前小装饰（不开启自动变化时也可以手动换）</div>
       <div class="deco-chips" id="decoChips">
         <button class="deco-chip deco-none${cc.deco ? '' : ' on'}" data-deco="">无</button>
-        ${CONTACT_DECOS.map(x => `<button class="deco-chip${cc.deco === x ? ' on' : ''}" data-deco="${escHTML(x)}">${x}</button>`).join('')}
+        ${decoPool.map(x => `<button class="deco-chip${cc.deco === x ? ' on' : ''}" data-deco="${escHTML(x)}">${escHTML(x)}</button>`).join('')}
       </div>
       <div class="set-row" style="border-bottom:none;padding-bottom:0"><span class="set-label">自定义 emoji / 文字</span><input class="set-input" id="decoCustom" maxlength="8" placeholder="例如 🐈‍⬛" value="${escHTML(cc.deco || '')}"></div>
-      <button class="btn-primary" id="statusSaveCustom" style="margin-top:12px">保存自定义装饰</button>
-
-      <div class="rp-note" style="text-align:left;margin:12px 0 6px">状态池（一行一个，仍然由系统自动切换）</div>
-      <textarea class="set-input" id="statusPoolArea" style="width:100%;max-width:100%;height:96px;text-align:left;padding:8px 10px;line-height:1.7;resize:none">${escHTML(getStatusPool().join('\n'))}</textarea>
-      <div class="set-row">
-        <span class="set-label">切换间隔（分钟）</span>
-        <input class="set-input num" type="number" inputmode="numeric" min="5" max="240" id="statusMinMin" value="${getSettings().statusMinMin ?? 30}">
-        <span style="font-size:10px;color:#93a3b5">~</span>
-        <input class="set-input num" type="number" inputmode="numeric" min="5" max="480" id="statusMaxMin" value="${getSettings().statusMaxMin ?? 90}">
-      </div>
-      <button class="btn-primary" id="statusPoolSave" style="margin-top:8px">保存状态设置</button>
+      <button class="btn-primary" id="statusSaveCustom" style="margin-top:8px">只保存当前小装饰</button>
+      <button class="btn-primary" id="statusPoolSave" style="margin-top:8px">保存全部设置</button>
       <button class="btn-ghost" id="statusClose">返回聊天设置</button>`);
     document.getElementById('statusClose').onclick = () => showChatSettings('chat');
+    const saveToggle = (elId, key, nextKey) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.onclick = () => {
+        el.classList.toggle('on');
+        const s2 = getSettings();
+        s2[key] = el.classList.contains('on');
+        saveSettings(s2);
+        if (s2[key]) {
+          const cs = getContacts();
+          cs.forEach(x => { if (x.id === id) x[nextKey] = 0; });
+          storeSet(LS.contacts, cs);
+          try { tickContactStatuses(); } catch (_) {}
+          paint();
+        }
+        showToast((key === 'statusAutoEnabled' ? '自动切换状态' : '自动切换小装饰') + (s2[key] ? '已开启' : '已关闭'));
+      };
+    };
+    saveToggle('statusAutoSwitch', 'statusAutoEnabled', 'statusNext');
+    saveToggle('decoAutoSwitch', 'decoAutoEnabled', 'decoNext');
     document.querySelectorAll('[data-deco]').forEach(b => b.onclick = () => {
       updateContactFields(id, { deco: b.dataset.deco });
       if (currentApp === '通信') renderChat();
@@ -17663,25 +17805,40 @@ function showContactStatusSettings() {
       updateContactFields(id, { deco: v });
       if (currentApp === '通信') renderChat();
       paint();
-      showToast(v ? '装饰已更新' : '已关闭装饰');
+      showToast(v ? '小装饰已更新' : '已关闭装饰');
     };
     document.getElementById('statusPoolSave').onclick = () => {
       const raw = String(document.getElementById('statusPoolArea').value || '');
       const list = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 60);
       if (!list.length) { showToast('至少留一个状态'); return; }
-      let a = Math.max(5, Math.min(240, Math.round(Number(document.getElementById('statusMinMin').value) || 30)));
-      let b = Math.max(5, Math.min(480, Math.round(Number(document.getElementById('statusMaxMin').value) || 90)));
+      const rawDeco = String(document.getElementById('decoPoolArea').value || '');
+      const decoList = rawDeco.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 120);
+      const clampInt = (id, def) => { const v = Number(document.getElementById(id).value); const n = isFinite(v) ? Math.round(v) : def; return Math.max(1, Math.min(1440, n)); };
+      let a = clampInt('statusMinMin', 30);
+      let b = clampInt('statusMaxMin', 90);
       if (b < a) b = a;
+      let da = clampInt('decoMinMin', 30);
+      let db = clampInt('decoMaxMin', 90);
+      if (db < da) db = da;
       const s2 = getSettings();
       s2.statusPool = Array.from(new Set(list));
       s2.statusMinMin = a;
       s2.statusMaxMin = b;
+      s2.decoPool = Array.from(new Set(decoList));
+      s2.decoMinMin = da;
+      s2.decoMaxMin = db;
       saveSettings(s2);
       const cs = getContacts();
-      cs.forEach(x => { if (x.statusNext) x.statusNext = Math.min(x.statusNext, Date.now() + a * 60000); });
+      cs.forEach(x => {
+        if (x.id === id) {
+          if (x.statusNext) x.statusNext = Math.min(x.statusNext, Date.now() + a * 60000);
+          if (x.decoNext) x.decoNext = Math.min(x.decoNext, Date.now() + da * 60000);
+        }
+      });
       storeSet(LS.contacts, cs);
+      try { tickContactStatuses(); } catch (_) {}
       paint();
-      showToast('状态设置已保存');
+      showToast('状态与小装饰设置已保存');
     };
   };
   paint();
@@ -19542,10 +19699,8 @@ function showZikaProbSettings() {
     ${rangeGroup('zpThemBlock', '梦角拉黑我的概率', num(st.themBlockRate ?? 3), '打开聊天、正常回复、后台主动消息时按此概率判定（每个梦角 6 小时内最多判定一次）。')}
     ${rangeGroup('zpBlockAccept', '拉黑后好友申请通过率', num(st.blockAcceptRate ?? 60), '你再次申请好友时按此概率通过。')}
     <div class="zk-set-sub">屏蔽句子</div>
-    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">删卡时会自动把该句加入屏蔽名单；以前删过但还会收到的句子，可以在这里手动补加。屏蔽后字卡 / 收藏回复 / 服务器旧消息都不会再发这句。</div>
-    <input class="field" id="zpBlockInput" placeholder="输入不想再收到的句子" maxlength="80">
-    <button class="btn-primary" id="zpBlockAdd" style="margin-top:8px">屏蔽这句话</button>
-    <div id="zpBlockList" style="margin-top:8px"></div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">已删除 / 不想再收到的句子统一收纳在这里，点进去可以单独编辑、移除或新增；屏蔽后字卡 / 收藏回复 / 服务器旧消息都不会再发这句。</div>
+    <button class="btn-primary" id="zpBlockManage" style="margin-top:4px">管理屏蔽句子（<span id="zpBlockCount">0</span> 条）</button>
     <button class="btn-ghost" id="zpClose" style="margin-top:6px">关闭</button>
   `);
 
@@ -19637,27 +19792,31 @@ function showZikaProbSettings() {
   trEl.addEventListener('input', () => saveMoney('tr'));
   paintMoney();
 
-  const paintBlockedList = () => {
-    const box = document.getElementById('zpBlockList');
-    if (!box) return;
-    const list = getZikaBlockedList();
-    box.innerHTML = list.length
-      ? list.map((t, i) => `<div class="set-row" style="padding:6px 0"><span class="set-label" style="flex:1;word-break:break-word;text-align:left">${escHTML(t)}</span><button class="set-mini ghost" data-zpunblock="${i}">移除</button></div>`).join('')
-      : '<div class="rp-note" style="text-align:left;margin:0">还没有屏蔽的句子</div>';
-    box.querySelectorAll('[data-zpunblock]').forEach(b => b.onclick = () => {
-      const list2 = getZikaBlockedList();
-      const idx = +b.dataset.zpunblock;
-      if (list2[idx] === undefined) return;
-      list2.splice(idx, 1);
-      storeSet(LS.zikaBlocked, list2);
-      paintBlockedList();
-    });
-  };
-  paintBlockedList();
-  const zpBlockAdd = document.getElementById('zpBlockAdd');
-  const zpBlockInput = document.getElementById('zpBlockInput');
-  const doBlockAdd = () => {
-    const v = String((zpBlockInput && zpBlockInput.value) || '').trim();
+  const zpBlockCount = document.getElementById('zpBlockCount');
+  if (zpBlockCount) zpBlockCount.textContent = getZikaBlockedList().length;
+  const zpBlockManage = document.getElementById('zpBlockManage');
+  if (zpBlockManage) zpBlockManage.onclick = () => { hideModal(); showBlockedPhrasesManager(); };
+  document.getElementById('zpClose').onclick = hideModal;
+}
+/* 屏蔽句子单独收纳页：列表独立滚动，可新增 / 编辑 / 移除 */
+function showBlockedPhrasesManager() {
+  const list = getZikaBlockedList();
+  const rows = list.length
+    ? list.map((t, i) => `<div class="fav-item" style="padding:9px 11px;margin-bottom:7px">
+        <div class="fav-preview" style="margin-top:0;white-space:pre-wrap;word-break:break-word">${escHTML(t)}</div>
+        <div class="fav-item-foot"><span>第 ${i + 1} 条</span><span><button class="fav-edit" data-zbedit="${i}">编辑</button><button class="fav-del" data-zbdel="${i}">移除</button></span></div>
+      </div>`).join('')
+    : '<div class="rp-note" style="text-align:left;margin:0">还没有屏蔽的句子</div>';
+  showModal(`<div class="modal-title">屏蔽句子</div>
+    <div class="rp-note" style="text-align:left;margin:-4px 0 8px">共 ${list.length} 条。这里只放被屏蔽的句子，列表可以单独上下滑动。</div>
+    <input class="field" id="zbNewInput" placeholder="输入不想再收到的句子" maxlength="80">
+    <button class="btn-primary" id="zbAddBtn" style="margin-top:8px">屏蔽这句话</button>
+    <div id="zbList" style="margin-top:12px;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px">${rows}</div>
+    <button class="btn-ghost" id="zbBackProb" style="margin-top:10px">返回概率设置</button>
+    <button class="btn-ghost" id="zbClose">关闭</button>`);
+  const doAdd = () => {
+    const inp = document.getElementById('zbNewInput');
+    const v = String((inp && inp.value) || '').trim();
     if (!v) { showToast('先输入要屏蔽的句子'); return; }
     addZikaBlockedTexts([v, normZikaKey(v)]);
     try {
@@ -19667,13 +19826,48 @@ function showZikaProbSettings() {
     } catch (_) {}
     try { refreshPushConfig(); } catch (_) {}
     try { flushCloudSyncSoon(); } catch (_) {}
-    if (zpBlockInput) zpBlockInput.value = '';
-    paintBlockedList();
+    showBlockedPhrasesManager();
     showToast('已屏蔽这句话');
   };
-  if (zpBlockAdd) zpBlockAdd.onclick = doBlockAdd;
-  if (zpBlockInput) zpBlockInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doBlockAdd(); } });
-  document.getElementById('zpClose').onclick = hideModal;
+  document.getElementById('zbAddBtn').onclick = doAdd;
+  const zbInp = document.getElementById('zbNewInput');
+  if (zbInp) zbInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+  document.querySelectorAll('[data-zbedit]').forEach(b => b.onclick = () => showBlockedPhraseEdit(+b.dataset.zbedit));
+  document.querySelectorAll('[data-zbdel]').forEach(b => b.onclick = () => {
+    const list2 = getZikaBlockedList();
+    const idx = +b.dataset.zbdel;
+    if (list2[idx] === undefined) return;
+    list2.splice(idx, 1);
+    storeSet(LS.zikaBlocked, list2);
+    try { refreshPushConfig(); } catch (_) {}
+    showBlockedPhrasesManager();
+    showToast('已移除屏蔽');
+  });
+  document.getElementById('zbBackProb').onclick = () => { hideModal(); showZikaProbSettings(); };
+  document.getElementById('zbClose').onclick = hideModal;
+}
+function showBlockedPhraseEdit(index) {
+  const list = getZikaBlockedList();
+  const cur = list[index];
+  if (cur === undefined) { showBlockedPhrasesManager(); return; }
+  showModal(`<div class="modal-title">编辑屏蔽句子</div>
+    <textarea class="field moment-textarea" id="zbEditText" maxlength="300" style="height:96px">${escHTML(cur)}</textarea>
+    <button class="btn-primary" id="zbEditSave">保存</button>
+    <button class="btn-ghost" id="zbEditCancel">取消</button>`);
+  document.getElementById('zbEditCancel').onclick = () => { hideModal(); showBlockedPhrasesManager(); };
+  document.getElementById('zbEditSave').onclick = () => {
+    const v = String(document.getElementById('zbEditText').value || '').trim();
+    if (!v) { showToast('内容不能为空'); return; }
+    const list2 = getZikaBlockedList();
+    if (list2[index] === undefined) { showBlockedPhrasesManager(); return; }
+    list2[index] = v;
+    storeSet(LS.zikaBlocked, Array.from(new Set(list2.map(x => normZikaKey(x)).filter(Boolean))));
+    try { refreshPushConfig(); } catch (_) {}
+    try { flushCloudSyncSoon(); } catch (_) {}
+    hideModal();
+    showBlockedPhrasesManager();
+    showToast('已保存修改');
+  };
 }
 function renderZika() {
   clearScrollJump();
@@ -24640,6 +24834,20 @@ function momentTime(ts) {
   const d = new Date(ts);
   return (d.getMonth() + 1) + '月' + d.getDate() + '日';
 }
+/* 梦角发朋友圈时按概率带一张图片/表情包（来自相册照片 + 表情包库） */
+function momentPostImages(contactId) {
+  const st = getSettings();
+  if (!st.momentPostMedia) return [];
+  const rate = Math.max(0, Math.min(100, Number(st.momentPostMediaRate ?? 30)));
+  if (rate <= 0 || Math.random() * 100 >= rate) return [];
+  const pool = [];
+  try { (getAlbum() || []).forEach(a => { if (a && a.img) pool.push(a.img); }); } catch (_) {}
+  try { getStickerPoolForContact(contactId).forEach(b => { if (b && b.image) pool.push(b.image); }); } catch (_) {}
+  const uniq = Array.from(new Set(pool.filter(Boolean)));
+  if (!uniq.length) return [];
+  const pick = uniq[Math.floor(Math.random() * uniq.length)];
+  return pick ? [pick] : [];
+}
 function momentPostText(contactId) {
   const st = getSettings();
   const cards = getAllCardsForContact(contactId, 'moment');
@@ -24719,7 +24927,7 @@ function processMomentAutoPosts() {
       meta.auto[c.id] = a;
       const p = {
         id: momentId(), authorId: c.id, authorName: c.name, authorEmoji: c.emoji,
-        text: momentPostText(c.id), images: [], time: now,
+        text: momentPostText(c.id), images: momentPostImages(c.id), time: now,
         mentions: Math.random() < 0.35 ? ['me'] : [],
         likes: [], comments: [], edited: false,
       };
@@ -24789,7 +24997,7 @@ function maybeGenerateDreamMoments() {
       authorName: c.name,
       authorEmoji: c.emoji,
       text: momentPostText(c.id),
-      images: [],
+      images: momentPostImages(c.id),
       time: now,
       likes: [],
       comments: [],
@@ -25933,13 +26141,23 @@ function showMomentSettings() {
     </div>
     <div class="rp-note" style="text-align:left;margin:-2px 0 8px">开启后，多字卡发朋友圈会每张卡单独一行；评论和回复固定用「，」连接，不再一句话一行。</div>
     <div class="set-row">
-      <span class="set-label">使用表情包</span>
+      <span class="set-label">发朋友圈使用图片/表情包</span>
+      <span class="switch${st.momentPostMedia ? ' on' : ''}" id="msPostMedia"><i></i></span>
+    </div>
+    <div class="set-group" id="msPostMediaRow" style="${st.momentPostMedia ? '' : 'opacity:0.45'}">
+      <div class="set-group-head"><span>发朋友圈使用图片/表情包概率</span><b id="msPostMediaVal">${st.momentPostMediaRate ?? 30}%</b></div>
+      <input type="range" min="0" max="100" id="msPostMediaRate" value="${st.momentPostMediaRate ?? 30}">
+    </div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">开启后，梦角发朋友圈时按概率从相册照片或表情包里随机带一张图片/表情包</div>
+    <div class="set-row">
+      <span class="set-label">评论区使用表情包</span>
       <span class="switch${st.momentSticker ? ' on' : ''}" id="msSticker"><i></i></span>
     </div>
     <div class="set-group" id="msStickerRow" style="${st.momentSticker ? '' : 'opacity:0.45'}">
-      <div class="set-group-head"><span>使用表情包概率</span><b id="msStickerVal">${st.momentStickerRate ?? 30}%</b></div>
+      <div class="set-group-head"><span>评论区使用表情包概率</span><b id="msStickerVal">${st.momentStickerRate ?? 30}%</b></div>
       <input type="range" min="0" max="100" id="msStickerRate" value="${st.momentStickerRate ?? 30}">
     </div>
+    <div class="rp-note" style="text-align:left;margin:-2px 0 8px">开启后，梦角评论或回复朋友圈时按概率使用表情包</div>
     <div class="set-row">
       <span class="set-label">朋友圈封面</span>
       <span class="set-actions">
@@ -25970,6 +26188,7 @@ function showMomentSettings() {
     });
   };
   bindRange('msStickerRate', 'momentStickerRate', 'msStickerVal', v => v + '%');
+  bindRange('msPostMediaRate', 'momentPostMediaRate', 'msPostMediaVal', v => v + '%');
   bindRange('msBgOpacity', 'momentBgOpacity', 'msBgOpacityVal', v => v + '%');
   const msBgOpacityEl = document.getElementById('msBgOpacity');
   if (msBgOpacityEl) msBgOpacityEl.addEventListener('input', () => {
@@ -26063,6 +26282,13 @@ function showMomentSettings() {
     sticker.classList.toggle('on');
     s.momentSticker = sticker.classList.contains('on');
     document.getElementById('msStickerRow').style.opacity = s.momentSticker ? '' : '0.45';
+    saveSettings(s);
+  };
+  const postMedia = document.getElementById('msPostMedia');
+  if (postMedia) postMedia.onclick = () => {
+    postMedia.classList.toggle('on');
+    s.momentPostMedia = postMedia.classList.contains('on');
+    document.getElementById('msPostMediaRow').style.opacity = s.momentPostMedia ? '' : '0.45';
     saveSettings(s);
   };
   const oneLine = document.getElementById('msOneLine');
@@ -43599,11 +43825,6 @@ function renderSettingsApp() {
       <span class="st-txt"><b>商城设置</b><small>分类、代付驳回概率、梦角主动购买</small></span>
       <span class="st-arrow">›</span>
     </div>
-    <div class="st-item" id="stChat">
-      <span class="st-ic">${APP_ICONS['通信']}</span>
-      <span class="st-txt"><b>聊天设置</b><small>主题、气泡、回复、通话</small></span>
-      <span class="st-arrow">›</span>
-    </div>
     <div class="st-item" id="stMoment">
       <span class="st-ic">${APP_ICONS['朋友圈']}</span>
       <span class="st-txt"><b>朋友圈设置</b><small>发帖、互动、多字卡</small></span>
@@ -43658,7 +43879,6 @@ function renderSettingsApp() {
   <div style="text-align:center;font-size:9.5px;color:var(--text-soft);padding:22px 0 8px">梦女小手机 · 本地保存 ♡</div>`;
   document.getElementById('stAi').onclick = showAiSettings;
   document.getElementById('stMall').onclick = () => showMallSettings();
-  document.getElementById('stChat').onclick = () => showChatSettings('chat');
   document.getElementById('stMoment').onclick = showMomentSettings;
   document.getElementById('stPersonal').onclick = showPersonalization;
   document.getElementById('stLetter').onclick = showLetterSettings;
